@@ -155,7 +155,7 @@ docker compose cp ms365-e5-renew:/data/backup-2026-12-01.db .
 
 <!-- BEGIN:PERMISSIONS -->
 - **委托权限（`auth: password`，34 个端点，14 项权限）**：`BookingsAppointment.ReadWrite.All`, `Calendars.Read`, `Contacts.Read`, `Directory.Read.All`, `Files.Read.All`, `Files.ReadWrite.All`, `Group.Read.All`, `Mail.Read`, `MailboxSettings.Read`, `People.Read.All`, `Presence.Read.All`, `Sites.Read.All`, `Tasks.ReadWrite`, `User.Read.All`
-- **应用程序权限（`auth: client_secret`，24 个端点，10 项权限）**：`BookingsAppointment.ReadWrite.All`, `Calendars.Read`, `Contacts.Read`, `Directory.Read.All`, `Files.Read.All`, `Files.ReadWrite.All`, `Mail.Read`, `MailboxSettings.Read`, `Sites.Read.All`, `User.Read.All`
+- **应用程序权限（`auth: client_secret`，21 个端点，9 项权限）**：`Calendars.Read`, `Contacts.Read`, `Directory.Read.All`, `Files.Read.All`, `Files.ReadWrite.All`, `Mail.Read`, `MailboxSettings.Read`, `Sites.Read.All`, `User.Read.All`
 <!-- END:PERMISSIONS -->
 
 

@@ -2,7 +2,7 @@
   "source": "private",
   "counts": {
     "password": 34,
-    "client_secret": 24
+    "client_secret": 21
   },
   "permissions": {
     "password": [
@@ -22,7 +22,6 @@
       "User.Read.All"
     ],
     "client_secret": [
-      "BookingsAppointment.ReadWrite.All",
       "Calendars.Read",
       "Contacts.Read",
       "Directory.Read.All",

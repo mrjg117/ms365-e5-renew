@@ -3,8 +3,7 @@ package graph
 // The endpoint catalog compiled into the binary, in plain JSON.
 const catalogSource = "private"
 
-const catalogJSONData = `
-[
+const catalogJSONData = `[
  {
   "id": 1,
   "path": "/users",
@@ -23,7 +22,6 @@ const catalogJSONData = `
   "id": 3,
   "path": "/me/settings",
   "method": "GET",
-  "app_only": true,
   "permission": "User.Read.All"
  },
  {
@@ -99,7 +97,6 @@ const catalogJSONData = `
   "id": 14,
   "path": "/solutions/bookingCurrencies",
   "method": "GET",
-  "app_only": true,
   "permission": "BookingsAppointment.ReadWrite.All"
  },
  {
@@ -195,7 +192,6 @@ const catalogJSONData = `
   "id": 28,
   "path": "/me/followedSites",
   "method": "GET",
-  "app_only": true,
   "permission": "Sites.Read.All"
  },
  {
@@ -236,6 +232,7 @@ const catalogJSONData = `
   "method": "GET",
   "permission": "Tasks.ReadWrite"
  }
-]`
+]
+`
 
 func catalogJSON() ([]byte, error) { return []byte(catalogJSONData), nil }
