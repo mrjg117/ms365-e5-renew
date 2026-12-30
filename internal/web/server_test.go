@@ -45,6 +45,7 @@ func TestFixtureRoundTrip(t *testing.T) {
 		"notify.json":               func() any { return &app.NotifySettingsResponse{} },
 		"notify-test.json":          func() any { return &app.NotifyTestResponse{} },
 		"retention.json":            func() any { return &app.RetentionResponse{} },
+		"schedule.json":             func() any { return &app.ScheduleResponse{} },
 		"subscriptions-main.json":   func() any { return &app.SubscriptionsResponse{} },
 	}
 
