@@ -16,6 +16,7 @@ import (
 	"io"
 	"net/http"
 	"net/url"
+	"regexp"
 	"strings"
 	"sync"
 	"time"
@@ -316,6 +317,34 @@ func (s *TokenSource) clientAssertion(audience string) (string, error) {
 	return signingInput + "." + enc.EncodeToString(sig), nil
 }
 
+// uncollapsePEM rebuilds line structure when every newline was stripped (a
+// single-line password input collapses a pasted PEM into one line). pem.Decode
+// needs the BEGIN and END markers on their own lines, so rejoin each block.
+func uncollapsePEM(raw string) string {
+	if strings.Contains(raw, "\n") {
+		return raw
+	}
+	var b strings.Builder
+	for _, m := range collapsedPEM.FindAllStringSubmatch(raw, -1) {
+		if m[1] != m[3] {
+			continue
+		}
+		b.WriteString("-----BEGIN ")
+		b.WriteString(m[1])
+		b.WriteString("-----\n")
+		b.WriteString(strings.Join(strings.Fields(m[2]), ""))
+		b.WriteString("\n-----END ")
+		b.WriteString(m[1])
+		b.WriteString("-----\n")
+	}
+	if b.Len() == 0 {
+		return raw
+	}
+	return b.String()
+}
+
+var collapsedPEM = regexp.MustCompile(`-----BEGIN ([A-Z0-9 ]+)-----([A-Za-z0-9+/=\s]*?)-----END ([A-Z0-9 ]+)-----`)
+
 // parsePrivateKeyPEM accepts PKCS#1 ("RSA PRIVATE KEY") or PKCS#8
 // ("PRIVATE KEY") RSA keys. If the PEM also contains a CERTIFICATE block its
 // SHA-1 thumbprint is returned for the optional x5t header.
@@ -323,7 +352,7 @@ func parsePrivateKeyPEM(raw string) (*rsa.PrivateKey, string, error) {
 	invalid := func(reason string) (*rsa.PrivateKey, string, error) {
 		return nil, "", &AuthError{Code: "invalid_pem", Reason: reason}
 	}
-	rest := []byte(strings.TrimSpace(raw))
+	rest := []byte(uncollapsePEM(strings.TrimSpace(raw)))
 	var key *rsa.PrivateKey
 	var x5t string
 	for {

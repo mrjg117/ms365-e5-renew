@@ -418,30 +418,45 @@ export function AddAccountWizard({
             spellCheck={false}
             passwordManagerIgnore
           />
-          <Input
-            type="password"
-            label={
-              isPassword
-                ? a.secretLabelPassword
-                : isCert
-                  ? a.secretLabelCert
-                  : a.secretLabelSecret
-            }
-            value={draft.secret}
-            onChange={(e) => update("secret", e.target.value)}
-            description={
-              isPassword
-                ? a.secretDescPassword
-                : isCert
-                  ? a.secretDescCert
-                  : a.secretDescSecret
-            }
-            error={fieldError(issues.secret)}
-            disabled={submitting}
-            autoComplete="new-password"
-            spellCheck={false}
-            passwordManagerIgnore
-          />
+          {isCert ? (
+            <div>
+              <label htmlFor="cert-key" className="mb-1.5 block text-sm text-kumo-strong">
+                {a.secretLabelCert}
+              </label>
+              <textarea
+                id="cert-key"
+                rows={10}
+                wrap="off"
+                value={draft.secret}
+                onChange={(e) => update("secret", e.target.value)}
+                disabled={submitting}
+                autoComplete="off"
+                spellCheck={false}
+                aria-describedby="cert-key-desc"
+                placeholder={"-----BEGIN PRIVATE KEY-----\nMIIE...\n-----END PRIVATE KEY-----"}
+                className="w-full resize-y rounded-md border border-kumo-hairline bg-transparent px-3 py-2 font-mono text-xs text-kumo-default focus:outline-none focus-visible:ring-2 focus-visible:ring-kumo-accent disabled:opacity-50"
+              />
+              <p id="cert-key-desc" className="mt-1.5 text-xs text-kumo-subtle">
+                {a.secretDescCert}
+              </p>
+              {issues.secret && (
+                <p className="mt-1.5 text-xs text-kumo-danger">{issues.secret}</p>
+              )}
+            </div>
+          ) : (
+            <Input
+              type="password"
+              label={isPassword ? a.secretLabelPassword : a.secretLabelSecret}
+              value={draft.secret}
+              onChange={(e) => update("secret", e.target.value)}
+              description={isPassword ? a.secretDescPassword : a.secretDescSecret}
+              error={fieldError(issues.secret)}
+              disabled={submitting}
+              autoComplete="new-password"
+              spellCheck={false}
+              passwordManagerIgnore
+            />
+          )}
         </div>
 
         <InsecurePageBanner />

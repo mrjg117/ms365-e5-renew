@@ -147,28 +147,39 @@ export function EditAccountDialog({
               description={d.tenantDesc}
               error={fieldError(issues.tenant)}
             />
-            <Input
-              {...common}
-              type="password"
-              autoComplete="new-password"
-              label={
-                isPassword
-                  ? d.secretPasswordLabel
-                  : isCert
-                    ? d.secretCertLabel
-                    : d.secretAppLabel
-              }
-              value={draft.secret}
-              onChange={(e) => set("secret", e.target.value)}
-              description={
-                isPassword
-                  ? d.secretPasswordDesc
-                  : isCert
-                    ? d.secretCertDesc
-                    : d.secretAppDesc
-              }
-              error={fieldError(issues.secret)}
-            />
+            {isCert ? (
+              <div>
+                <label htmlFor="cert-key" className="mb-1.5 block text-sm text-kumo-strong">
+                  {d.secretCertLabel}
+                </label>
+                <textarea
+                  id="cert-key"
+                  rows={10}
+                  wrap="off"
+                  value={draft.secret}
+                  onChange={(e) => set("secret", e.target.value)}
+                  disabled={submitting}
+                  autoComplete="off"
+                  spellCheck={false}
+                  className="w-full resize-y rounded-md border border-kumo-hairline bg-transparent px-3 py-2 font-mono text-xs text-kumo-default focus:outline-none focus-visible:ring-2 focus-visible:ring-kumo-accent disabled:opacity-50"
+                />
+                <p className="mt-1.5 text-xs text-kumo-subtle">{d.secretCertDesc}</p>
+                {issues.secret && (
+                  <p className="mt-1.5 text-xs text-kumo-danger">{issues.secret}</p>
+                )}
+              </div>
+            ) : (
+              <Input
+                {...common}
+                type="password"
+                autoComplete="new-password"
+                label={isPassword ? d.secretPasswordLabel : d.secretAppLabel}
+                value={draft.secret}
+                onChange={(e) => set("secret", e.target.value)}
+                description={isPassword ? d.secretPasswordDesc : d.secretAppDesc}
+                error={fieldError(issues.secret)}
+              />
+            )}
           </div>
 
           <InsecurePageBanner />
