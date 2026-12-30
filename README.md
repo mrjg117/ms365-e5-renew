@@ -155,7 +155,7 @@ The summary below is for the release images, which embed a private endpoint cata
 
 <!-- BEGIN:PERMISSIONS -->
 - **Delegated (`auth: password`, 34 endpoints, 14 permissions)**: `BookingsAppointment.ReadWrite.All`, `Calendars.Read`, `Contacts.Read`, `Directory.Read.All`, `Files.Read.All`, `Files.ReadWrite.All`, `Group.Read.All`, `Mail.Read`, `MailboxSettings.Read`, `People.Read.All`, `Presence.Read.All`, `Sites.Read.All`, `Tasks.ReadWrite`, `User.Read.All`
-- **Application (`auth: client_secret`, 21 endpoints, 9 permissions)**: `Calendars.Read`, `Contacts.Read`, `Directory.Read.All`, `Files.Read.All`, `Files.ReadWrite.All`, `Mail.Read`, `MailboxSettings.Read`, `Sites.Read.All`, `User.Read.All`
+- **Application (`auth: client_secret`, 20 endpoints, 9 permissions)**: `Calendars.Read`, `Contacts.Read`, `Directory.Read.All`, `Files.Read.All`, `Files.ReadWrite.All`, `Mail.Read`, `MailboxSettings.Read`, `Sites.Read.All`, `User.Read.All`
 <!-- END:PERMISSIONS -->
 
 

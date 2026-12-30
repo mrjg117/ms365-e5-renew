@@ -2,7 +2,7 @@
   "source": "private",
   "counts": {
     "password": 34,
-    "client_secret": 21
+    "client_secret": 20
   },
   "permissions": {
     "password": [

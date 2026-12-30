@@ -117,7 +117,6 @@ const catalogJSONData = `[
   "id": 17,
   "path": "/me/drive/sharedWithMe",
   "method": "GET",
-  "app_only": true,
   "permission": "Files.Read.All"
  },
  {
