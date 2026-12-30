@@ -27,7 +27,8 @@ const TENANT_RE = /^[A-Za-z0-9][A-Za-z0-9.-]{0,253}$/;
 /** Personal Microsoft account domains; only work accounts can sign in. */
 const PERSONAL_DOMAIN_RE = /^(?:outlook|hotmail|live|msn)\.[a-z.]+$/i;
 const MAX_USERNAME_CHARS = 256;
-const MAX_SECRET_BYTES = 1024;
+/** Must match the backend's maxSecretBytes (PEM RSA private keys need > 1 KiB). */
+export const MAX_SECRET_BYTES = 16384;
 
 export function emptyDraft(auth: AuthType = "password"): AccountDraft {
   return { name: "", auth, username: "", clientId: "", tenant: "", secret: "" };

@@ -99,6 +99,7 @@ export const ja: Messages = {
     auth: {
       password: "パスワード認証",
       client_secret: "クライアント シークレット",
+      client_cert: "証明書認証",
     },
     subscriptionStatus: {
       Enabled: { label: "有効", nextLabel: "有効期限" },
@@ -360,6 +361,7 @@ export const ja: Messages = {
   settingsDialog: {
     title: "設定",
     tabNotify: "通知",
+    tabSchedule: "スケジュール",
     tabRetention: "データの保持",
     unsavedTitle: "未保存の変更があります",
     unsavedDesc: "閉じるとこれらの変更は失われます。",
@@ -392,6 +394,34 @@ export const ja: Messages = {
     loadingAria: "データの保持設定を読み込み中",
   },
 
+  schedule: {
+    heading: "スケジュール設定",
+    subtitle: "ラウンド間隔と並列数",
+    intro:
+      "各アカウントはラウンド終了後にランダムな間隔で待機します。ここで保存すると config.yaml の対応する 4 項目を上書きし、次のラウンドから適用されます。",
+    intervalMinLabel: "最短間隔（秒）",
+    intervalMinDesc: (min: number, max: number, def: number) =>
+      `ラウンド後のランダム待機の下限。範囲 ${min}〜${max}、既定 ${def}。`,
+    intervalMaxLabel: "最長間隔（秒）",
+    intervalMaxDesc: (min: number, max: number, def: number) =>
+      `待機の上限（この値は含まない）。最短間隔より大きい必要があります。範囲 ${min}〜${max}、既定 ${def}。`,
+    resumeAfterLabel: "自動再開の基礎待機（秒）",
+    resumeAfterDesc: (min: number, max: number, def: number) =>
+      `自動一時停止後の初回 probe までの待機時間。失敗ごとに 2 倍、上限 7 日。範囲 ${min}〜${max}、既定 ${def}。`,
+    concurrencyLabel: "ラウンド内並列数",
+    concurrencyDesc: (min: number, max: number, def: number) =>
+      `1 ラウンド内の最大同時 Graph リクエスト数。範囲 ${min}〜${max}、既定 ${def}。`,
+    outOfRange: (min: number, max: number) => `${min} から ${max} までの整数を入力してください`,
+    maxMustExceedMin: "最長間隔は最短間隔より大きくしてください",
+    discard: "変更を破棄",
+    save: "スケジュールを保存",
+    savedToast: "スケジュール設定を保存しました",
+    saveFailed: "スケジュール設定を保存できませんでした",
+    loadFailed: "スケジュール設定を読み込めませんでした",
+    cannotLoadTitle: "スケジュール設定を読み込めません",
+    loadingAria: "スケジュール設定を読み込み中",
+  },
+
   pauseDialog: {
     title: (name: string) => `アカウント「${name}」を一時停止`,
     description:
@@ -414,8 +444,10 @@ export const ja: Messages = {
     tenantDesc: "ディレクトリ (テナント) ID またはドメイン",
     secretPasswordLabel: "新しいパスワード",
     secretAppLabel: "新しいクライアント シークレット",
+    secretCertLabel: "新しい PEM 秘密鍵",
     secretPasswordDesc: "入力したとおりに送信されます",
     secretAppDesc: "「シークレット ID」ではなく「値」列を使用してください",
+    secretCertDesc: "PEM 形式の RSA 秘密鍵（PKCS#1 または PKCS#8、2048 ビット以上）",
     submit: "サインインして保存",
   },
 
@@ -489,6 +521,9 @@ export const ja: Messages = {
     authSecretLabel: "クライアント シークレット",
     authSecretDesc: (count: number) =>
       `アプリ自身の権限で指定ユーザーのデータを読み取り、${count ? ` ${count} 個の` : "一部の"}エンドポイントを呼び出します。MFA の影響を受けませんが、シークレットの期限切れ前に更新が必要です。`,
+    authCertLabel: "証明書（PEM）",
+    authCertDesc: (count: number) =>
+      `PEM 形式の RSA 秘密鍵でアプリとして${count ? ` ${count} 個の` : "一部の"}エンドポイントを呼び出し、指定ユーザーのデータを読み取ります。MFA の影響を受けません。公開証明書を Entra にアップロードし、秘密鍵を安全に保管してください。`,
     exampleCatalogNote: (count: number) =>
       `このビルドはプライベート一覧なしでビルドされたため、サンプルのエンドポイント一覧（${count} 件）を使っています。README の「Endpoint catalog」を参照してください。`,
     adminCenterLink: "Microsoft 365 管理センター",
@@ -524,6 +559,8 @@ export const ja: Messages = {
       "「認証」（Authentication）を開き、「パブリック クライアント フローを許可する」（Allow public client flows）を「はい」にして保存します。パスワード認証ではシークレットを送らないため、未設定だと 7000218 になります。",
     step4Secret4:
       "「証明書とシークレット → クライアント シークレット → 新しいクライアント シークレット」（Certificates & secrets → New client secret）から有効期限を選んで追加します。「シークレット ID」ではなく「値」（Value）列をすぐにコピーしてください（ページを離れると再表示できません）。期限切れ前に更新しないと 7000222 になります。",
+    step4Cert4:
+      "「証明書とシークレット → 証明書 → 証明書のアップロード」（Certificates & secrets → Certificates → Upload certificate）から .cer/.crt の公開証明書をアップロードします（OpenSSL で自己署名 RSA 鍵ペアを作成できます）。ステップ 6 では対応する RSA 秘密鍵を PEM 形式（PKCS#1「RSA PRIVATE KEY」または PKCS#8「PRIVATE KEY」、2048 ビット以上）で入力してください。証明書の有効期限切れは 700027 になります。",
     delegatedPermissions: "委任されたアクセス許可",
     applicationPermissions: "アプリケーションのアクセス許可",
     step5Item1: (permType: string) =>
@@ -539,6 +576,8 @@ export const ja: Messages = {
       "追加前にこれらの情報でサインインテストを 1 回行い、成功した場合のみ保存します。パスワードはブラウザー内で暗号化して送信され、データディレクトリに暗号化保存された後は二度と表示されません。",
     step6IntroClientSecret:
       "追加前にこれらの情報でサインインテストを 1 回行い、成功した場合のみ保存します。クライアント シークレットはブラウザー内で暗号化して送信され、データディレクトリに暗号化保存された後は二度と表示されません。",
+    step6IntroClientCert:
+      "追加前にこれらの情報でサインインテストを 1 回行い、成功した場合のみ保存します。PEM 秘密鍵はブラウザー内で暗号化して送信され、データディレクトリに暗号化保存された後は二度と表示されません。",
     formAria: "アカウントを追加",
     nameLabel: "アカウント名",
     nameDesc:
@@ -554,12 +593,16 @@ export const ja: Messages = {
       "空欄の場合はサインイン名の @ 以降のドメインを使用します。ディレクトリ (テナント) ID も指定できます",
     secretLabelPassword: "更新アカウントのパスワード",
     secretLabelSecret: "クライアント シークレットの値",
+    secretLabelCert: "PEM 秘密鍵",
     secretDescPassword: "ステップ 3 で変更した新しいパスワード（そのまま送信）",
     secretDescSecret: "「シークレット ID」ではなく「値」列を貼り付け",
+    secretDescCert: "アップロードした証明書に対応する RSA 秘密鍵（PKCS#1 または PKCS#8 PEM）",
     incompleteHintPassword:
       "名前・サインイン名・クライアント ID・パスワードを入力すると追加できます。",
     incompleteHintClientSecret:
       "名前・サインイン名・クライアント ID・クライアント シークレットを入力すると追加できます。",
+    incompleteHintClientCert:
+      "名前・サインイン名・クライアント ID・PEM 秘密鍵を入力すると追加できます。",
     submitBtn: "サインインして追加",
     afterAddNote:
       "追加後はアカウント詳細ページへ移動し、最初のラウンドが 10 秒以内に始まります。サインインに失敗した場合はエラーの下に対処方法が表示されます。",
@@ -676,7 +719,7 @@ export const ja: Messages = {
     invalid_account_name:
       "アカウント名は小文字英数字・-・_ のみ使用でき、英数字で始まる 32 文字以内にしてください",
     account_exists: "同じ名前のアカウントが既に存在します",
-    invalid_auth: "認証方式は password または client_secret である必要があります",
+    invalid_auth: "認証方式は password、client_secret または client_cert である必要があります",
     invalid_username:
       "サインイン名はメールアドレス形式で入力してください（例：renew@テナント名.onmicrosoft.com）",
     invalid_client_id:
@@ -686,7 +729,7 @@ export const ja: Messages = {
     secret_required: "パスワードまたはシークレットが必要です",
     secret_empty: "パスワードまたはシークレットは空にできません",
     secret_too_long: (limitBytes: number) =>
-      `パスワードまたはシークレットは ${limitBytes} バイト以内にしてください`,
+      `シークレットは ${limitBytes} バイト以内にしてください`,
     secret_unreadable:
       "パスワードまたはシークレットの復号に失敗しました。ページを再読み込みしてもう一度お試しください",
     no_changes: "変更する項目がありません",
@@ -704,6 +747,14 @@ export const ja: Messages = {
       `アカウントごとに保持するラウンド数は ${min}〜${max} の範囲で指定してください`,
     invalid_retention_days: (min: number, max: number) =>
       `日別カウントの保持日数は ${min}〜${max} の範囲で指定してください`,
+    invalid_schedule_interval_min: (min: number, max: number) =>
+      `最短間隔は ${min}〜${max} 秒の範囲で指定してください`,
+    invalid_schedule_interval_max: (min: number, max: number) =>
+      `最長間隔は ${min}〜${max} 秒の範囲で指定してください`,
+    invalid_schedule_resume_after: (min: number, max: number) =>
+      `自動再開の基礎待機は ${min}〜${max} 秒の範囲で指定してください`,
+    invalid_schedule_concurrency: (min: number, max: number) =>
+      `ラウンド内並列数は ${min}〜${max} の範囲で指定してください`,
     httpFallback: (status: number) => `リクエストに失敗しました（HTTP ${status}）`,
     signInFailedCode: (code: string) => `サインインに失敗しました（${code}）`,
     signInRejectedFormat: (code: string, reason: string) => `${code}：${reason}`,

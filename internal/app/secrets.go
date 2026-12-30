@@ -28,7 +28,7 @@ var ErrTransitKeyChanged = errors.New("transit key changed")
 // errSecretUnreadable is returned when a sealed secret does not decrypt.
 var errSecretUnreadable = &InputError{
 	Code:    "secret_unreadable",
-	Message: "Could not decrypt password or client secret. Refresh the page and try again.",
+	Message: "Could not decrypt account secret. Refresh the page and try again.",
 }
 
 func newGCM(key []byte) (cipher.AEAD, error) {

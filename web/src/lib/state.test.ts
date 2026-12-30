@@ -46,6 +46,8 @@ describe("state-to-badge mappings", () => {
     expect(getAuthLabel("client_secret", "en")).toBe("Client secret");
     expect(getAuthLabel("password", "zh-CN")).toBe("密码认证");
     expect(getAuthLabel("client_secret", "zh-TW")).toBe("用戶端密碼");
+    expect(getAuthLabel("client_cert", "en")).toBe("Certificate");
+    expect(getAuthLabel("client_cert", "zh-CN")).toBe("应用证书");
     expect(getMethodBadgeVariant("GET")).toBe("neutral");
     expect(getMethodBadgeVariant("PUT")).toBe("info");
     expect(canRunAccount("idle")).toBe(true);

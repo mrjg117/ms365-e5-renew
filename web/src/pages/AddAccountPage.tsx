@@ -123,6 +123,7 @@ export function AddAccountWizard({
 
   const mode = draft.auth;
   const isPassword = mode === "password";
+  const isCert = mode === "client_cert";
 
   const loadEndpoints = useCallback(
     async (signal?: AbortSignal) => {
@@ -262,6 +263,11 @@ export function AddAccountWizard({
           label={a.authSecretLabel}
           description={a.authSecretDesc(counts.clientSecret)}
         />
+        <Radio.Item
+          value="client_cert"
+          label={a.authCertLabel}
+          description={a.authCertDesc(counts.clientSecret)}
+        />
       </Radio.Group>
       {endpoints?.source === "example" && (
         <Banner
@@ -309,7 +315,13 @@ export function AddAccountWizard({
       <li>{richText(a.step4Item1, { entra })}</li>
       <li>{richText(a.step4Item2, { appName: <Mono>ms365-e5-renew</Mono> })}</li>
       <li>{a.step4Item3}</li>
-      {isPassword ? <li>{a.step4Password4}</li> : <li>{a.step4Secret4}</li>}
+      {isPassword ? (
+        <li>{a.step4Password4}</li>
+      ) : isCert ? (
+        <li>{a.step4Cert4}</li>
+      ) : (
+        <li>{a.step4Secret4}</li>
+      )}
     </Steps>,
 
     <>
@@ -343,7 +355,13 @@ export function AddAccountWizard({
     </>,
 
     <>
-      <p>{isPassword ? a.step6IntroPassword : a.step6IntroClientSecret}</p>
+      <p>
+        {isPassword
+          ? a.step6IntroPassword
+          : isCert
+            ? a.step6IntroClientCert
+            : a.step6IntroClientSecret}
+      </p>
       <form
         onSubmit={(e) => void handleSubmit(e)}
         aria-label={a.formAria}
@@ -402,10 +420,22 @@ export function AddAccountWizard({
           />
           <Input
             type="password"
-            label={isPassword ? a.secretLabelPassword : a.secretLabelSecret}
+            label={
+              isPassword
+                ? a.secretLabelPassword
+                : isCert
+                  ? a.secretLabelCert
+                  : a.secretLabelSecret
+            }
             value={draft.secret}
             onChange={(e) => update("secret", e.target.value)}
-            description={isPassword ? a.secretDescPassword : a.secretDescSecret}
+            description={
+              isPassword
+                ? a.secretDescPassword
+                : isCert
+                  ? a.secretDescCert
+                  : a.secretDescSecret
+            }
             error={fieldError(issues.secret)}
             disabled={submitting}
             autoComplete="new-password"
@@ -424,7 +454,9 @@ export function AddAccountWizard({
               <span className="text-xs text-kumo-subtle">
                 {isPassword
                   ? a.incompleteHintPassword
-                  : a.incompleteHintClientSecret}
+                  : isCert
+                    ? a.incompleteHintClientCert
+                    : a.incompleteHintClientSecret}
               </span>
             )}
             <Button

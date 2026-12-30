@@ -98,6 +98,7 @@ export const zhCN: Messages = {
     auth: {
       password: "密码认证",
       client_secret: "客户端密钥",
+      client_cert: "应用证书",
     },
     subscriptionStatus: {
       Enabled: { label: "有效", nextLabel: "到期日" },
@@ -356,6 +357,7 @@ export const zhCN: Messages = {
   settingsDialog: {
     title: "设置",
     tabNotify: "通知",
+    tabSchedule: "调度",
     tabRetention: "数据保留",
     unsavedTitle: "有未保存的修改",
     unsavedDesc: "关闭后这些修改会丢失。",
@@ -385,6 +387,33 @@ export const zhCN: Messages = {
     loadingAria: "正在加载数据保留设置",
   },
 
+  schedule: {
+    heading: "调度设置",
+    subtitle: "轮次间隔与并发",
+    intro: "每个账号每轮结束后随机等待一段时间。此处保存后覆盖 config.yaml 中对应的四项配置，从下一轮开始生效。",
+    intervalMinLabel: "最短间隔（秒）",
+    intervalMinDesc: (min: number, max: number, def: number) =>
+      `每轮结束后随机等待的下限。范围 ${min}–${max}，默认 ${def}。`,
+    intervalMaxLabel: "最长间隔（秒）",
+    intervalMaxDesc: (min: number, max: number, def: number) =>
+      `随机等待的上限（不含），须大于最短间隔。范围 ${min}–${max}，默认 ${def}。`,
+    resumeAfterLabel: "自动恢复基础等待（秒）",
+    resumeAfterDesc: (min: number, max: number, def: number) =>
+      `自动暂停后首次探测的等待时间，探测失败按 2 倍递增，上限 7 天。范围 ${min}–${max}，默认 ${def}。`,
+    concurrencyLabel: "单轮并发数",
+    concurrencyDesc: (min: number, max: number, def: number) =>
+      `单轮内同时发起的 Graph 请求最大数量。范围 ${min}–${max}，默认 ${def}。`,
+    outOfRange: (min: number, max: number) => `请输入 ${min} 到 ${max} 之间的整数`,
+    maxMustExceedMin: "最长间隔必须大于最短间隔",
+    discard: "放弃修改",
+    save: "保存调度设置",
+    savedToast: "已保存调度设置",
+    saveFailed: "保存调度设置失败",
+    loadFailed: "加载调度设置失败",
+    cannotLoadTitle: "无法加载调度设置",
+    loadingAria: "正在加载调度设置",
+  },
+
   pauseDialog: {
     title: (name: string) => `暂停账号「${name}」`,
     description:
@@ -407,8 +436,10 @@ export const zhCN: Messages = {
     tenantDesc: "目录(租户) ID 或域名",
     secretPasswordLabel: "新密码",
     secretAppLabel: "新的客户端密钥",
+    secretCertLabel: "新的 PEM 私钥",
     secretPasswordDesc: "按原样发送",
     secretAppDesc: "「值」那一列，不是「机密 ID」",
+    secretCertDesc: "PEM 格式的 RSA 私钥（PKCS#1 或 PKCS#8），至少 2048 位",
     submit: "登录并保存",
   },
 
@@ -478,6 +509,9 @@ export const zhCN: Messages = {
     authSecretLabel: "应用密钥",
     authSecretDesc: (count: number) =>
       `以应用自己的身份读取指定用户的数据，调用${count ? ` ${count} 个` : "部分"}端点。不受 MFA 影响，但密钥有有效期，到期前要更换。`,
+    authCertLabel: "应用证书（PEM）",
+    authCertDesc: (count: number) =>
+      `用 PEM 格式的 RSA 私钥以应用身份调用${count ? ` ${count} 个` : "部分"}端点，读取指定用户的数据。不受 MFA 影响；需把公钥证书上传到 Entra，并妥善保管私钥。`,
     exampleCatalogNote: (count: number) =>
       `此版本构建时没有提供私有清单，使用的是示例端点清单（${count} 个端点）。详见 README 的「端点清单」一节。`,
     adminCenterLink: "Microsoft 365 管理中心",
@@ -512,6 +546,8 @@ export const zhCN: Messages = {
       "进入「身份验证」（Authentication），把「允许公共客户端流」（Allow public client flows）设为「是」并保存。本服务用密码登录时不发送客户端密钥，不开会报 7000218。",
     step4Secret4:
       "进入「证书和机密 → 客户端密码 → 新建客户端密码」（Certificates & secrets → New client secret），选好有效期后添加。马上复制「值」（Value）那一列，不是「机密 ID」（Secret ID）；离开页面后值不再显示。到期前要新建密钥并替换，过期会报 7000222。",
+    step4Cert4:
+      "进入「证书和机密 → 证书 → 上传证书」（Certificates & secrets → Certificates → Upload certificate），上传 .cer/.crt 公钥证书（可用 OpenSSL 自签生成 RSA 密钥对）。第 6 步填写对应的 RSA 私钥 PEM（PKCS#1「RSA PRIVATE KEY」或 PKCS#8「PRIVATE KEY」，至少 2048 位）。证书需在有效期内，过期会报 700027。",
     delegatedPermissions: "委托的权限",
     applicationPermissions: "应用程序权限",
     step5Item1: (permType: string) =>
@@ -527,6 +563,8 @@ export const zhCN: Messages = {
       "添加前，服务会用这些信息登录一次，登录成功才保存。密码在浏览器里加密后发送，加密保存在服务的数据目录里，之后不会再显示。",
     step6IntroClientSecret:
       "添加前，服务会用这些信息登录一次，登录成功才保存。客户端密钥在浏览器里加密后发送，加密保存在服务的数据目录里，之后不会再显示。",
+    step6IntroClientCert:
+      "添加前，服务会用这些信息登录一次，登录成功才保存。PEM 私钥在浏览器里加密后发送，加密保存在服务的数据目录里，之后不会再显示。",
     formAria: "添加账号",
     nameLabel: "账号名称",
     nameDesc: "只在本服务里使用：小写字母、数字、- 和 _。添加后不能更改",
@@ -540,11 +578,15 @@ export const zhCN: Messages = {
     tenantDescSecret: "留空用登录名 @ 后面的域名。也可以填目录(租户) ID",
     secretLabelPassword: "刷新账号密码",
     secretLabelSecret: "客户端密钥的值",
+    secretLabelCert: "PEM 私钥",
     secretDescPassword: "第 3 步改好的新密码，按原样发送",
     secretDescSecret: "「值」那一列，不是「机密 ID」",
+    secretDescCert: "与上传证书配套的 RSA 私钥（PKCS#1 或 PKCS#8 PEM）",
     incompleteHintPassword: "填好名称、登录名、客户端 ID 和密码后才能添加。",
     incompleteHintClientSecret:
       "填好名称、登录名、客户端 ID 和客户端密钥后才能添加。",
+    incompleteHintClientCert:
+      "填好名称、登录名、客户端 ID 和 PEM 私钥后才能添加。",
     submitBtn: "登录并添加",
     afterAddNote:
       "添加后会跳到账号页，第一轮在 10 秒内开始。登录失败时，错误下方会给出处理办法。",
@@ -660,14 +702,14 @@ export const zhCN: Messages = {
     invalid_account_name:
       "账号名称只能用小写字母、数字、- 和 _，以字母或数字开头，最多 32 个字符",
     account_exists: "已有同名账号",
-    invalid_auth: "登录方式必须是 password 或 client_secret",
+    invalid_auth: "登录方式必须是 password、client_secret 或 client_cert",
     invalid_username: "登录名必须是邮箱格式，如 renew@租户名.onmicrosoft.com",
     invalid_client_id:
       "应用程序(客户端) ID 必须是 GUID，如 00000000-0000-0000-0000-000000000000",
     invalid_tenant: "租户必须是租户域名或租户 ID，也可以留空",
     secret_required: "缺少密码或密钥",
     secret_empty: "密码或密钥不能为空",
-    secret_too_long: (limitBytes: number) => `密码或密钥不能超过 ${limitBytes} 字节`,
+    secret_too_long: (limitBytes: number) => `凭据不能超过 ${limitBytes} 字节`,
     secret_unreadable: "密码或密钥解密失败，请刷新页面后重试",
     no_changes: "没有要修改的内容",
     invalid_notify_mode: "推送方式必须是 inherit、off 或 custom",
@@ -684,6 +726,14 @@ export const zhCN: Messages = {
       `每个账号保留的轮次必须在 ${min} 到 ${max} 之间`,
     invalid_retention_days: (min: number, max: number) =>
       `每日计数保留天数必须在 ${min} 到 ${max} 之间`,
+    invalid_schedule_interval_min: (min: number, max: number) =>
+      `最短间隔必须在 ${min} 到 ${max} 秒之间`,
+    invalid_schedule_interval_max: (min: number, max: number) =>
+      `最长间隔必须在 ${min} 到 ${max} 秒之间`,
+    invalid_schedule_resume_after: (min: number, max: number) =>
+      `自动恢复基础等待必须在 ${min} 到 ${max} 秒之间`,
+    invalid_schedule_concurrency: (min: number, max: number) =>
+      `单轮并发数必须在 ${min} 到 ${max} 之间`,
     httpFallback: (status: number) => `请求失败（HTTP ${status}）`,
     signInFailedCode: (code: string) => `登录失败（${code}）`,
     signInRejectedFormat: (code: string, reason: string) => `${code}：${reason}`,

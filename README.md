@@ -85,6 +85,8 @@ See [config.example.yaml](config.example.yaml) for all keys. `${ENV_VAR}` placeh
 | `interval_max` | `2000s` | Maximum random delay after a round finishes (`uniform[interval_min, interval_max)`). |
 | `resume_after` | `24h` | Base delay before an automatic pause runs one auto-resume probe (`resume_after * 2^(n-1)`, capped at 7 days). |
 | `concurrency` | `8` | Maximum concurrent Graph requests per round. |
+
+The four scheduling keys above are also editable on the **Schedule** tab of the **Settings** dialog; once saved there, the database values override `config.yaml` on restart.
 | `notify.bark_url` | `""` | Optional Bark push URL (`https://api.day.app/<key>`). Initial value only; see below. |
 
 The config file has no accounts. A config with an `accounts` block is rejected at startup.
@@ -97,7 +99,9 @@ The account page has an optional E5 subscription card, off by default. When it i
 
 ## Accounts
 
-Accounts are added, changed and deleted in the web UI. Adding one is a six-step walk-through (`#/add`), shown on the overview while there are no accounts and later opened with **Add account** above the account list: the three accounts below, choosing `password` or `client_secret` (with how many endpoints each calls), preparing the refresh account (license, first password change, security defaults), registering the app, granting permissions with admin consent, and the form with fixes for common AADSTS codes. A failed sign-in shows the fix for its code. **Edit credentials** and **Delete** are in each account row's `⋯` menu and on the account page.
+Accounts are added, changed and deleted in the web UI. Adding one is a six-step walk-through (`#/add`), shown on the overview while there are no accounts and later opened with **Add account** above the account list: the three accounts below, choosing `password`, `client_secret` or `client_cert` (with how many endpoints each calls), preparing the refresh account (license, first password change, security defaults), registering the app, granting permissions with admin consent, and the form with fixes for common AADSTS codes. A failed sign-in shows the fix for its code. **Edit credentials** and **Delete** are in each account row's `⋯` menu and on the account page.
+
+`client_cert` signs a short-lived RS256 `client_assertion` JWT with a PEM-encoded RSA private key (PKCS#1 `RSA PRIVATE KEY` or PKCS#8 `PRIVATE KEY`, >= 2048 bits) and uses the same application permissions and endpoints as `client_secret`. Upload the public certificate (`.cer`/`.crt`) to the Entra app registration; the private key is stored encrypted in the database. Secrets (password, client secret, PEM private key) are limited to 16384 bytes.
 
 An E5 developer tenant has three accounts that are easy to mix up:
 
@@ -120,6 +124,8 @@ The details are in the Accounts section of [docs/api.md](docs/api.md).
 All data is in one SQLite file, the `database` key (mode 0600, with `-wal` and `-shm` files next to it while the service runs). Deleting an account deletes its history.
 
 How much history it keeps is set on the **Data retention** tab of the **Settings** dialog (the gear icon): rounds per account (10–500, default 50), used on account pages and for endpoint statistics, and days of daily counts (3–365, default 3, today included). Lowering a value deletes the older history when you save.
+
+The **Schedule** tab of the **Settings** dialog edits `interval_min` (60–86400s), `interval_max` (61–172800s, must exceed `interval_min`), `resume_after` (60–604800s) and `concurrency` (1–64). Changes take effect from the next round and override the matching `config.yaml` values.
 
 Upgrading from 0.2.x: the built-in Docker config already sets `database`; in your own config, replace `state_file` with `database` in the same directory. On the first start with an empty database, the service imports `accounts.json`, `state.json` and `notify.json` from that directory in one transaction and renames them to `*.imported`. If the import fails, the service does not start, and the database and the files are left unchanged.
 

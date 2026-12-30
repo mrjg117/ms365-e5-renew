@@ -36,6 +36,10 @@ export type ApiErrorCode =
   | "notify_no_channel"
   | "invalid_retention_rounds"
   | "invalid_retention_days"
+  | "invalid_schedule_interval_min"
+  | "invalid_schedule_interval_max"
+  | "invalid_schedule_resume_after"
+  | "invalid_schedule_concurrency"
   | "method_not_allowed"
   | "sign_in_failed"
   | "transit_key_changed"
@@ -92,7 +96,7 @@ export interface RoundSummary {
 
 export type HttpMethod = "GET" | "PUT";
 export type Outcome = "ok" | "rejected" | "transient";
-export type AuthType = "password" | "client_secret";
+export type AuthType = "password" | "client_secret" | "client_cert";
 export type AccountState = "idle" | "running" | "paused";
 
 /** One Graph call. The endpoint is named by its catalog ID, never its path. */
@@ -157,14 +161,14 @@ export interface AccountDetailResponse {
 export interface EndpointPermissions {
   /** Delegated permissions for auth: password. */
   password: string[];
-  /** Application permissions for auth: client_secret. */
+  /** Application permissions for auth: client_secret and client_cert. */
   client_secret: string[];
 }
 
 /** "private" in release images; "example" when built from source as is. */
 export type CatalogSource = "private" | "example";
 
-/** Number of endpoints each sign-in mode calls from. */
+/** Number of endpoints each sign-in mode calls from (client_cert shares client_secret). */
 export interface EndpointCounts {
   password: number;
   client_secret: number;
@@ -283,6 +287,29 @@ export interface RetentionResponse extends Retention {
 export interface RetentionUpdate {
   rounds?: number | null;
   days?: number | null;
+}
+
+/** Runtime scheduling settings, in seconds (except concurrency). */
+export interface Schedule {
+  interval_min: number;
+  interval_max: number;
+  resume_after: number;
+  concurrency: number;
+}
+
+/** GET and PUT /api/schedule: the saved values with defaults and bounds. */
+export interface ScheduleResponse extends Schedule {
+  defaults: Schedule;
+  min: Schedule;
+  max: Schedule;
+}
+
+/** Body of PUT /api/schedule. Missing or null keeps the stored value. */
+export interface ScheduleUpdate {
+  interval_min?: number | null;
+  interval_max?: number | null;
+  resume_after?: number | null;
+  concurrency?: number | null;
 }
 
 /** Graph status value, kept as is; newer values may appear. */

@@ -202,6 +202,13 @@ func New(cfg *config.Config, opts Options) (*Service, error) {
 	if data.Notify != nil {
 		notifySet, notifySaved = *data.Notify, true
 	}
+	// Saved web UI schedule overrides the config.yaml values, like notify settings.
+	if data.Schedule != nil {
+		cfg.IntervalMin = time.Duration(data.Schedule.IntervalMin) * time.Second
+		cfg.IntervalMax = time.Duration(data.Schedule.IntervalMax) * time.Second
+		cfg.ResumeAfter = time.Duration(data.Schedule.ResumeAfter) * time.Second
+		cfg.Concurrency = data.Schedule.Concurrency
+	}
 
 	now := nowFn().UTC()
 	drainCtx, drainCancel := context.WithCancel(context.Background())
@@ -543,7 +550,7 @@ func (s *Service) executeRound(roundCtx context.Context, canceled *atomic.Bool, 
 			tokenInfo = &TokenError{Code: graph.ErrKind(tokErr), Reason: sanitizeErr(tokErr)}
 		}
 	} else {
-		avail := graph.Available(cfg.Auth == graph.AuthClientSecret)
+		avail := graph.Available(cfg.Auth != graph.AuthPassword)
 		n := len(avail)
 		minK := min(10, n)
 		k := minK + s.randIntN(n-minK+1)
@@ -551,16 +558,19 @@ func (s *Service) executeRound(roundCtx context.Context, canceled *atomic.Bool, 
 		chosen := avail[:k]
 
 		appUser := ""
-		if cfg.Auth == graph.AuthClientSecret {
+		if cfg.Auth != graph.AuthPassword {
 			appUser = cfg.Username
 		}
 
-		batchCtx, cancelBatch := context.WithCancel(roundCtx)
-		defer cancelBatch()
+	batchCtx, cancelBatch := context.WithCancel(roundCtx)
+	defer cancelBatch()
 
-		rawResults := make([]Result, k)
-		executed := make([]bool, k)
-		sem := make(chan struct{}, s.cfg.Concurrency)
+	s.mu.Lock()
+	concurrency := s.cfg.Concurrency
+	s.mu.Unlock()
+	rawResults := make([]Result, k)
+	executed := make([]bool, k)
+	sem := make(chan struct{}, concurrency)
 		var (
 			wg        sync.WaitGroup
 			authErrMu sync.Mutex

@@ -33,6 +33,8 @@ import type {
   RetentionResponse,
   Round,
   RoundSummary,
+  Schedule,
+  ScheduleResponse,
   SecretURL,
   TelegramChannel,
   Subscription,
@@ -80,6 +82,10 @@ const API_ERROR_CODES = new Set<ApiErrorCode>([
   "notify_no_channel",
   "invalid_retention_rounds",
   "invalid_retention_days",
+  "invalid_schedule_interval_min",
+  "invalid_schedule_interval_max",
+  "invalid_schedule_resume_after",
+  "invalid_schedule_concurrency",
   "method_not_allowed",
   "sign_in_failed",
   "transit_key_changed",
@@ -89,7 +95,7 @@ const API_ERROR_CODES = new Set<ApiErrorCode>([
 const HTTP_METHODS = new Set<HttpMethod>(["GET", "PUT"]);
 const CATALOG_SOURCES = new Set<CatalogSource>(["private", "example"]);
 const OUTCOMES = new Set<Outcome>(["ok", "rejected", "transient"]);
-const AUTH_TYPES = new Set<AuthType>(["password", "client_secret"]);
+const AUTH_TYPES = new Set<AuthType>(["password", "client_secret", "client_cert"]);
 const ACCOUNT_STATES = new Set<AccountState>(["idle", "running", "paused"]);
 const NOTIFY_MODES = new Set<NotifyMode>(["inherit", "off", "custom"]);
 const NOTIFY_SOURCES = new Set<NotifySource>(["config", "saved"]);
@@ -688,6 +694,42 @@ export function validateRetentionResponse(
     defaults: validateRetention(obj.defaults, `${path}.defaults`),
     min: validateRetention(obj.min, `${path}.min`),
     max: validateRetention(obj.max, `${path}.max`),
+  };
+}
+
+export function validateSchedule(value: unknown, path = "$"): Schedule {
+  const obj = asObject(value, path);
+  assertExactKeys(
+    obj,
+    ["interval_min", "interval_max", "resume_after", "concurrency"],
+    path,
+  );
+  return {
+    interval_min: asInt(obj.interval_min, `${path}.interval_min`),
+    interval_max: asInt(obj.interval_max, `${path}.interval_max`),
+    resume_after: asInt(obj.resume_after, `${path}.resume_after`),
+    concurrency: asInt(obj.concurrency, `${path}.concurrency`),
+  };
+}
+
+export function validateScheduleResponse(
+  value: unknown,
+  path = "$",
+): ScheduleResponse {
+  const obj = asObject(value, path);
+  assertExactKeys(
+    obj,
+    ["interval_min", "interval_max", "resume_after", "concurrency", "defaults", "min", "max"],
+    path,
+  );
+  return {
+    interval_min: asInt(obj.interval_min, `${path}.interval_min`),
+    interval_max: asInt(obj.interval_max, `${path}.interval_max`),
+    resume_after: asInt(obj.resume_after, `${path}.resume_after`),
+    concurrency: asInt(obj.concurrency, `${path}.concurrency`),
+    defaults: validateSchedule(obj.defaults, `${path}.defaults`),
+    min: validateSchedule(obj.min, `${path}.min`),
+    max: validateSchedule(obj.max, `${path}.max`),
   };
 }
 

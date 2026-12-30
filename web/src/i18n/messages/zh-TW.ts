@@ -98,6 +98,7 @@ export const zhTW: Messages = {
     auth: {
       password: "密碼登入",
       client_secret: "用戶端密碼",
+      client_cert: "應用程式憑證",
     },
     subscriptionStatus: {
       Enabled: { label: "有效", nextLabel: "到期日" },
@@ -355,6 +356,7 @@ export const zhTW: Messages = {
   settingsDialog: {
     title: "設定",
     tabNotify: "通知",
+    tabSchedule: "排程",
     tabRetention: "資料保留",
     unsavedTitle: "有未儲存的變更",
     unsavedDesc: "關閉後這些變更將會遺失。",
@@ -384,6 +386,33 @@ export const zhTW: Messages = {
     loadingAria: "正在載入資料保留設定",
   },
 
+  schedule: {
+    heading: "排程設定",
+    subtitle: "輪次間隔與並行數",
+    intro: "每個帳號每輪結束後會隨機等待一段時間。此處儲存後會覆蓋 config.yaml 中對應的四項設定，從下一輪開始生效。",
+    intervalMinLabel: "最短間隔（秒）",
+    intervalMinDesc: (min: number, max: number, def: number) =>
+      `每輪結束後隨機等待的下限。範圍 ${min}–${max}，預設 ${def}。`,
+    intervalMaxLabel: "最長間隔（秒）",
+    intervalMaxDesc: (min: number, max: number, def: number) =>
+      `隨機等待的上限（不含），須大於最短間隔。範圍 ${min}–${max}，預設 ${def}。`,
+    resumeAfterLabel: "自動恢復基礎等待（秒）",
+    resumeAfterDesc: (min: number, max: number, def: number) =>
+      `自動暫停後首次探測的等待時間，探測失敗按 2 倍遞增，上限 7 天。範圍 ${min}–${max}，預設 ${def}。`,
+    concurrencyLabel: "單輪並行數",
+    concurrencyDesc: (min: number, max: number, def: number) =>
+      `單輪內同時發送的 Graph 請求最大數量。範圍 ${min}–${max}，預設 ${def}。`,
+    outOfRange: (min: number, max: number) => `請輸入 ${min} 到 ${max} 之間的整數`,
+    maxMustExceedMin: "最長間隔必須大於最短間隔",
+    discard: "捨棄變更",
+    save: "儲存排程設定",
+    savedToast: "已儲存排程設定",
+    saveFailed: "儲存排程設定失敗",
+    loadFailed: "載入排程設定失敗",
+    cannotLoadTitle: "無法載入排程設定",
+    loadingAria: "正在載入排程設定",
+  },
+
   pauseDialog: {
     title: (name: string) => `暫停帳號「${name}」`,
     description:
@@ -406,8 +435,10 @@ export const zhTW: Messages = {
     tenantDesc: "目錄(租用戶) ID 或網域",
     secretPasswordLabel: "新密碼",
     secretAppLabel: "新的用戶端密碼",
+    secretCertLabel: "新的 PEM 私密金鑰",
     secretPasswordDesc: "依原樣傳送",
     secretAppDesc: "「值」那一欄，不是「祕密識別碼」",
+    secretCertDesc: "PEM 格式的 RSA 私密金鑰（PKCS#1 或 PKCS#8），至少 2048 位元",
     submit: "登入並儲存",
   },
 
@@ -479,6 +510,9 @@ export const zhTW: Messages = {
     authSecretLabel: "用戶端密碼",
     authSecretDesc: (count: number) =>
       `以應用程式身分讀取指定使用者的資料，呼叫${count ? ` ${count} 個` : "部分"}端點。不受 MFA 影響，但密碼有到期日，需定期更換。`,
+    authCertLabel: "應用程式憑證（PEM）",
+    authCertDesc: (count: number) =>
+      `以 PEM 格式的 RSA 私密金鑰，用應用程式身分呼叫${count ? ` ${count} 個` : "部分"}端點讀取指定使用者的資料。不受 MFA 影響；需將憑證上傳至 Entra 並妥善保管私密金鑰。`,
     exampleCatalogNote: (count: number) =>
       `此版本建置時沒有提供私有清單，使用的是範例端點清單（${count} 個端點）。詳見 README 的「端點清單」一節。`,
     adminCenterLink: "Microsoft 365 系統管理中心",
@@ -513,6 +547,8 @@ export const zhTW: Messages = {
       "前往「驗證」（Authentication），將「允許公用用戶端流程」（Allow public client flows）設為「是」並儲存。密碼登入不傳送用戶端密碼，未開啟會報 7000218。",
     step4Secret4:
       "前往「憑證及祕密 → 用戶端密碼 → 新增用戶端密碼」（Certificates & secrets → New client secret），選好期限後新增。請立刻複製「值」（Value）那一欄，不是「祕密識別碼」（Secret ID）；離開頁面後即無法再次檢視。到期前須建立新密碼並更換，過期會報 7000222。",
+    step4Cert4:
+      "前往「憑證及祕密 → 憑證 → 上傳憑證」（Certificates & secrets → Certificates → Upload certificate），上傳 .cer/.crt 公開憑證（可用 OpenSSL 自簽產生 RSA 金鑰對）。第 6 步填寫對應的 RSA 私密金鑰 PEM（PKCS#1「RSA PRIVATE KEY」或 PKCS#8「PRIVATE KEY」，至少 2048 位元）。憑證須在有效期內，過期會報 700027。",
     delegatedPermissions: "委派的權限",
     applicationPermissions: "應用程式權限",
     step5Item1: (permType: string) =>
@@ -528,6 +564,8 @@ export const zhTW: Messages = {
       "新增前，服務會先以這些資訊測試登入一次，登入成功才會儲存。密碼會在瀏覽器中加密後傳送，加密存放在伺服器資料目錄中，之後不會再顯示。",
     step6IntroClientSecret:
       "新增前，服務會先以這些資訊測試登入一次，登入成功才會儲存。用戶端密碼會在瀏覽器中加密後傳送，加密存放在伺服器資料目錄中，之後不會再顯示。",
+    step6IntroClientCert:
+      "新增前，服務會先以這些資訊測試登入一次，登入成功才會儲存。PEM 私密金鑰會在瀏覽器中加密後傳送，加密存放在伺服器資料目錄中，之後不會再顯示。",
     formAria: "新增帳號",
     nameLabel: "帳號名稱",
     nameDesc: "僅供本服務內部識別：小寫字母、數字、- 與 _，新增後無法變更",
@@ -541,11 +579,15 @@ export const zhTW: Messages = {
     tenantDescSecret: "留空使用登入名稱 @ 後方的網域，也可填入目錄(租用戶) ID",
     secretLabelPassword: "續期帳號密碼",
     secretLabelSecret: "用戶端密碼的值",
+    secretLabelCert: "PEM 私密金鑰",
     secretDescPassword: "第 3 步變更後的新密碼，依原樣傳送",
     secretDescSecret: "「值」那一欄，不是「祕密識別碼」",
+    secretDescCert: "與上傳憑證配套的 RSA 私密金鑰（PKCS#1 或 PKCS#8 PEM）",
     incompleteHintPassword: "填寫名稱、登入名稱、用戶端 ID 與密碼後即可新增。",
     incompleteHintClientSecret:
       "填寫名稱、登入名稱、用戶端 ID 與用戶端密碼後即可新增。",
+    incompleteHintClientCert:
+      "填寫名稱、登入名稱、用戶端 ID 與 PEM 私密金鑰後即可新增。",
     submitBtn: "登入並新增",
     afterAddNote:
       "新增後會跳轉至帳號頁，第一輪將在 10 秒內開始。若登入失敗，錯誤訊息下方會提供處理方式。",
@@ -661,7 +703,7 @@ export const zhTW: Messages = {
     invalid_account_name:
       "帳號名稱只能使用小寫字母、數字、- 與 _，須以字母或數字開頭，最多 32 個字元",
     account_exists: "已有同名帳號",
-    invalid_auth: "登入方式必須為 password 或 client_secret",
+    invalid_auth: "登入方式必須為 password、client_secret 或 client_cert",
     invalid_username:
       "登入名稱須為電子郵件格式，例如 renew@租用戶名稱.onmicrosoft.com",
     invalid_client_id:
@@ -669,7 +711,7 @@ export const zhTW: Messages = {
     invalid_tenant: "租用戶須為租用戶網域或目錄(租用戶) ID，亦可留空",
     secret_required: "缺少密碼或金鑰",
     secret_empty: "密碼或金鑰不可為空",
-    secret_too_long: (limitBytes: number) => `密碼或金鑰不可超過 ${limitBytes} 位元組`,
+    secret_too_long: (limitBytes: number) => `祕密資料不可超過 ${limitBytes} 位元組`,
     secret_unreadable: "密碼或金鑰解密失敗，請重新整理頁面後再試",
     no_changes: "沒有要變更的內容",
     invalid_notify_mode: "通知方式必須為 inherit、off 或 custom",
@@ -686,6 +728,14 @@ export const zhTW: Messages = {
       `每個帳號保留的輪次必須介於 ${min} 到 ${max} 之間`,
     invalid_retention_days: (min: number, max: number) =>
       `每日計數保留天數必須介於 ${min} 到 ${max} 之間`,
+    invalid_schedule_interval_min: (min: number, max: number) =>
+      `最短間隔必須介於 ${min} 到 ${max} 秒之間`,
+    invalid_schedule_interval_max: (min: number, max: number) =>
+      `最長間隔必須介於 ${min} 到 ${max} 秒之間`,
+    invalid_schedule_resume_after: (min: number, max: number) =>
+      `自動恢復基礎等待必須介於 ${min} 到 ${max} 秒之間`,
+    invalid_schedule_concurrency: (min: number, max: number) =>
+      `單輪並行數必須介於 ${min} 到 ${max} 之間`,
     httpFallback: (status: number) => `請求失敗（HTTP ${status}）`,
     signInFailedCode: (code: string) => `登入失敗（${code}）`,
     signInRejectedFormat: (code: string, reason: string) => `${code}：${reason}`,

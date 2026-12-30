@@ -49,6 +49,7 @@ export function EditAccountDialog({
   const changed = Object.keys(update).length > 0 || draft.secret !== "";
   const ready = changed && Object.keys(issues).length === 0;
   const isPassword = draft.auth === "password";
+  const isCert = draft.auth === "client_cert";
 
   function set<K extends keyof AccountDraft>(key: K, value: AccountDraft[K]) {
     setDraft((prev) => ({ ...prev, [key]: value }));
@@ -150,10 +151,22 @@ export function EditAccountDialog({
               {...common}
               type="password"
               autoComplete="new-password"
-              label={isPassword ? d.secretPasswordLabel : d.secretAppLabel}
+              label={
+                isPassword
+                  ? d.secretPasswordLabel
+                  : isCert
+                    ? d.secretCertLabel
+                    : d.secretAppLabel
+              }
               value={draft.secret}
               onChange={(e) => set("secret", e.target.value)}
-              description={isPassword ? d.secretPasswordDesc : d.secretAppDesc}
+              description={
+                isPassword
+                  ? d.secretPasswordDesc
+                  : isCert
+                    ? d.secretCertDesc
+                    : d.secretAppDesc
+              }
               error={fieldError(issues.secret)}
             />
           </div>

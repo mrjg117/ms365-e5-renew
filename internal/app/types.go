@@ -241,13 +241,14 @@ type EndpointsResponse struct {
 }
 
 // EndpointCounts is the number of endpoints each sign-in mode calls from.
+// client_secret and client_cert share the same app-only count.
 type EndpointCounts struct {
 	Password     int `json:"password"`
 	ClientSecret int `json:"client_secret"`
 }
 
 // EndpointPermissions lists the Graph permissions each sign-in mode needs:
-// delegated for password, application for client_secret.
+// delegated for password, application for client_secret and client_cert.
 type EndpointPermissions struct {
 	Password     []string `json:"password"`
 	ClientSecret []string `json:"client_secret"`

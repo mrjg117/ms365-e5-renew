@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { checkDraft, draftComplete, emptyDraft, type AccountDraft } from "./accountForm";
+import { checkDraft, draftComplete, emptyDraft, MAX_SECRET_BYTES, type AccountDraft } from "./accountForm";
 
 const FILLED: AccountDraft = {
   name: "renew-2",
@@ -54,13 +54,12 @@ describe("checkDraft", () => {
       "Cannot contain only spaces",
     );
     expect(checkDraft({ ...FILLED, secret: "   " }, [], "zh-CN").secret).toBe("不能只有空格");
-    expect(checkDraft({ ...FILLED, secret: "a".repeat(1024) }, []).secret).toBeUndefined();
-    // 342 three-byte characters are 1026 bytes.
-    expect(checkDraft({ ...FILLED, secret: "密".repeat(342) }, [], "en").secret).toBe(
-      "Up to 1024 bytes",
+    expect(checkDraft({ ...FILLED, secret: "a".repeat(MAX_SECRET_BYTES) }, []).secret).toBeUndefined();
+    expect(checkDraft({ ...FILLED, secret: "密".repeat(Math.ceil(MAX_SECRET_BYTES / 3) + 1) }, [], "en").secret).toBe(
+      `Up to ${MAX_SECRET_BYTES} bytes`,
     );
-    expect(checkDraft({ ...FILLED, secret: "密".repeat(342) }, [], "zh-CN").secret).toBe(
-      "最多 1024 字节",
+    expect(checkDraft({ ...FILLED, secret: "密".repeat(Math.ceil(MAX_SECRET_BYTES / 3) + 1) }, [], "zh-CN").secret).toBe(
+      `最多 ${MAX_SECRET_BYTES} 字节`,
     );
   });
 });

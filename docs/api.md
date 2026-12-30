@@ -30,7 +30,9 @@ web frontend. Neither side changes them; propose changes instead.
   `invalid_telegram_token`, `invalid_telegram_chat_id`,
   `invalid_telegram_api_url`, `telegram_incomplete`, `notify_disabled`,
   `notify_no_channel`, `invalid_retention_rounds`,
-  `invalid_retention_days`).
+  `invalid_retention_days`, `invalid_schedule_interval_min`,
+  `invalid_schedule_interval_max`, `invalid_schedule_resume_after`,
+  `invalid_schedule_concurrency`).
 
 ## Authentication
 
@@ -82,7 +84,7 @@ Round         RoundSummary + { results: [Result] }
 
 AccountSummary{ name: string,
                 username: string,          // masked, e.g. "ad***@contoso.onmicrosoft.com"
-                auth: "password"|"client_secret",
+                auth: "password"|"client_secret"|"client_cert",
                 state: "idle"|"running"|"paused",
                 next_run_at: time|null,    // null while running or paused
                 last_round: RoundSummary|null,
@@ -95,10 +97,12 @@ EndpointStat  { endpoint: int, permission: string, method: "GET"|"PUT",
                 last_status: int, last_code: string, last_at: time|null }
 
 EndpointCounts { password: int,             // endpoints a password account calls from
-                 client_secret: int }       // endpoints a client_secret account calls from
+                 client_secret: int }       // endpoints an app-only account calls from
+                                            // (client_secret and client_cert)
 
 EndpointPermissions { password: [string],   // delegated Graph permissions, sorted
                       client_secret: [string] } // application Graph permissions, sorted
+                                                // (client_secret and client_cert)
 
 NotifyEvents  { paused, resumed, resume_failed: bool }
 
@@ -174,7 +178,7 @@ SealedSecret  { kid: string,               // the TransitKey.kid used to seal
                 ct: string }               // base64url: AES-256-GCM ciphertext followed by the 16-byte tag
 
 AccountInput  { name: string,
-                auth: "password"|"client_secret",
+                auth: "password"|"client_secret"|"client_cert",
                 username: string,          // password: the refresh account; client_secret: the user
                                            // whose data the app reads
                 client_id: string,         // GUID
@@ -192,6 +196,16 @@ Retention     { rounds: int,               // newest rounds kept per account
 RetentionSettings Retention + { defaults: Retention, min: Retention, max: Retention }
 
 RetentionUpdate { rounds?: int|null, days?: int|null } // missing or null keeps the stored value
+
+Schedule     { interval_min: int,   // seconds, 60..86400
+               interval_max: int,   // seconds, 61..172800, must exceed interval_min
+               resume_after: int,   // seconds, 60..604800
+               concurrency: int }   // 1..64
+
+ScheduleSettings Schedule + { defaults: Schedule, min: Schedule, max: Schedule }
+
+ScheduleUpdate { interval_min?: int|null, interval_max?: int|null,
+                 resume_after?: int|null, concurrency?: int|null }
 ```
 
 Outcome meaning: `ok` is 2xx; `rejected` is 4xx other than 429, or a
@@ -220,6 +234,8 @@ network failure. Transient results never pause an account.
 | `PUT /api/accounts/{name}/notify` body `NotifyUpdate + { mode }` | 200 `NotifySettings`. Sets the account's mode and updates its own target. |
 | `GET /api/retention` | `RetentionSettings`. See [Storage](#storage). |
 | `PUT /api/retention` body `RetentionUpdate` | 200 `RetentionSettings`. Saves the limits and deletes the history they no longer keep. 400 `no_changes` when no field is given, `invalid_retention_rounds` or `invalid_retention_days` with `params: { min, max }` when a value is out of range. |
+| `GET /api/schedule` | `ScheduleSettings`. See [Storage](#storage). |
+| `PUT /api/schedule` body `ScheduleUpdate` | 200 `ScheduleSettings`. Saves the runtime scheduling settings; changes apply from the next round. 400 `no_changes` when no field is given, `invalid_schedule_interval_min`, `invalid_schedule_interval_max`, `invalid_schedule_resume_after` or `invalid_schedule_concurrency` with `params: { min, max }` when a value is out of range or `interval_max <= interval_min`. |
 | `POST /api/notify/test` body `NotifyTestRequest` | 200 `{ results: [ChannelResult] }`. Sends a test event to the effective target of `account` (global for `inherit`, its own target for `custom`), or to the global target when `account` is missing or `""`. The `NotifyUpdate` fields are unsaved edits applied to that target for this test only (ignored for `inherit`); nothing is saved. `channel` tests only that channel, even when it is switched off; without it, every channel that is switched on is tested. 400 `notify_disabled` when that account's mode is `off`, `notify_no_channel` when nothing is left to send to, `invalid_notify_channel` for an unknown `channel`, and the `NotifyUpdate` validation codes. |
 
 - `today` and `yesterday` use calendar days in `timezone`.
@@ -269,13 +285,19 @@ network failure. Transient results never pause an account.
 - Validation (HTTP 400 with specific error codes):
   - `name` matches `^[a-z0-9][a-z0-9_-]{0,31}$` (`invalid_account_name`) and is
     not taken (`account_exists`). It cannot be changed.
-  - `auth` is `password` or `client_secret` (`invalid_auth`). It cannot be changed.
+  - `auth` is `password`, `client_secret` or `client_cert` (`invalid_auth`). It cannot be changed.
   - `username` has one `@`, no whitespace, and at most 256 characters (`invalid_username`).
   - `client_id` is a GUID (`invalid_client_id`).
   - `tenant` is `""` or matches `^[A-Za-z0-9][A-Za-z0-9.-]{0,253}$` (`invalid_tenant`).
   - The decrypted secret is present (`secret_required`), not blank (`secret_empty`),
-    and at most 1024 bytes (`secret_too_long`, `params: { limit: 1024 }`). A client
-    secret is trimmed; a password is kept as typed.
+    and at most 16384 bytes (`secret_too_long`, `params: { limit: 16384 }`). Client
+    secrets and PEM private keys are trimmed; passwords are kept as typed.
+- `client_cert` uses the same app-only endpoints and permissions as
+  `client_secret`, but signs a short-lived RS256 `client_assertion` JWT
+  (RFC 7523 private_key_jwt) with a PEM-encoded RSA private key (PKCS#1
+  `RSA PRIVATE KEY` or PKCS#8 `PRIVATE KEY`, >= 2048 bits). A `CERTIFICATE`
+  block in the same PEM adds the optional `x5t` header. Invalid PEM is rejected
+  with 422 `sign_in_failed` (`params: { code: "invalid_pem" }`).
 - Responses never contain a password or secret, and `username` stays
   masked. Logs name only the account.
 - Account changes run one at a time; a second request waits for the first.
@@ -330,12 +352,16 @@ network failure. Transient results never pause an account.
 
 - All data is kept in one SQLite database, the config's `database` (mode
   0600): accounts, account state, round history, daily counters,
-  notification settings and the retention limits. Deleting an account
+  notification settings, retention limits and scheduling settings. Deleting an account
   deletes its rows.
 - `rounds` (10–500, default 50) is how many rounds each account keeps for
   `recent_rounds` and `endpoint_stats`. `days` (3–365, default 3) is how many
   days of daily counters each account keeps, today included; the API shows
   only today and yesterday. Lowering a value deletes the extra history at once.
+- `GET /api/schedule` returns the effective scheduling values with defaults
+  and bounds. Saving through `PUT /api/schedule` stores them in the database;
+  they override `interval_min`, `interval_max`, `resume_after` and
+  `concurrency` from `config.yaml` on subsequent starts.
 - On the first start with an empty database, `accounts.json`, `state.json`
   and `notify.json` of earlier releases are imported from the database's
   directory in one transaction and renamed to `<name>.imported`. Imported
@@ -369,4 +395,5 @@ re-encodes it to the same JSON. The frontend uses them for its mock server.
 | `notify.json` | `GET /api/notify` (`main` inherits, `backup` has its own Bark URL) |
 | `notify-test.json` | `POST /api/notify/test` (one channel ok, one failed) |
 | `retention.json` | `GET /api/retention` (defaults) |
+| `schedule.json` | `GET /api/schedule` (defaults) |
 | `subscriptions-main.json` | `GET /api/accounts/main/subscriptions` |

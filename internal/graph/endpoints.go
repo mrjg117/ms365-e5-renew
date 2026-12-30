@@ -95,7 +95,7 @@ func ParseCatalog(raw []byte) ([]Endpoint, error) {
 		appOnly = appOnly || e.AppOnly
 	}
 	if !appOnly {
-		return nil, errors.New("no app_only endpoint, so client_secret accounts would send nothing")
+		return nil, errors.New("no app_only endpoint, so app-only accounts would send nothing")
 	}
 	return eps, nil
 }

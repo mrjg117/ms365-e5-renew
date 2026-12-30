@@ -18,7 +18,7 @@ import (
 const (
 	signInTestTimeout = 20 * time.Second
 	maxUsernameLen    = 256
-	maxSecretBytes    = 1024
+	maxSecretBytes    = 16384
 )
 
 var (
@@ -97,7 +97,7 @@ func (a accountConfig) credentials() graph.Credentials {
 		switch a.Auth {
 		case graph.AuthPassword:
 			tenant = "organizations"
-		case graph.AuthClientSecret:
+		case graph.AuthClientSecret, graph.AuthClientCertificate:
 			_, tenant, _ = strings.Cut(a.Username, "@")
 		}
 	}
@@ -106,10 +106,10 @@ func (a accountConfig) credentials() graph.Credentials {
 
 // validate checks every field except the name.
 func (a accountConfig) validate() error {
-	if a.Auth != graph.AuthPassword && a.Auth != graph.AuthClientSecret {
+	if a.Auth != graph.AuthPassword && a.Auth != graph.AuthClientSecret && a.Auth != graph.AuthClientCertificate {
 		return &InputError{
 			Code:    "invalid_auth",
-			Message: "Sign-in mode must be password or client_secret",
+			Message: "Sign-in mode must be password, client_secret or client_cert",
 		}
 	}
 	if utf8.RuneCountInString(a.Username) > maxUsernameLen || strings.Count(a.Username, "@") != 1 ||
@@ -135,13 +135,13 @@ func (a accountConfig) validate() error {
 	if strings.TrimSpace(a.Secret) == "" {
 		return &InputError{
 			Code:    "secret_empty",
-			Message: "Password or client secret cannot be empty",
+			Message: "Password, client secret or PEM private key cannot be empty",
 		}
 	}
 	if len(a.Secret) > maxSecretBytes {
 		return &InputError{
 			Code:    "secret_too_long",
-			Message: fmt.Sprintf("Password or client secret cannot exceed %d bytes", maxSecretBytes),
+			Message: fmt.Sprintf("Secret cannot exceed %d bytes", maxSecretBytes),
 			Params:  map[string]any{"limit": maxSecretBytes},
 		}
 	}
@@ -171,20 +171,20 @@ func (s *Service) TransitKey() TransitKeyResponse {
 	return s.transit.response()
 }
 
-// openSecret decrypts a secret sealed for name. Client secrets are trimmed;
-// passwords are kept as typed.
+// openSecret decrypts a secret sealed for name. Client secrets and PEM keys
+// are trimmed; passwords are kept as typed.
 func (s *Service) openSecret(sealed *SealedSecret, name string, auth graph.AuthMode) (string, error) {
 	if sealed == nil {
 		return "", &InputError{
 			Code:    "secret_required",
-			Message: "Password or client secret is required",
+			Message: "Password, client secret or PEM private key is required",
 		}
 	}
 	secret, err := s.transit.open(*sealed, name)
 	if err != nil {
 		return "", err
 	}
-	if auth == graph.AuthClientSecret {
+	if auth == graph.AuthClientSecret || auth == graph.AuthClientCertificate {
 		secret = strings.TrimSpace(secret)
 	}
 	return secret, nil

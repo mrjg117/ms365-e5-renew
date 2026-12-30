@@ -2,7 +2,16 @@ package graph
 
 import (
 	"context"
+	"crypto"
+	cryptorand "crypto/rand"
+	"crypto/rsa"
+	"crypto/sha1"
+	"crypto/sha256"
+	"crypto/x509"
+	"encoding/base64"
+	"encoding/hex"
 	"encoding/json"
+	"encoding/pem"
 	"fmt"
 	"io"
 	"net/http"
@@ -22,14 +31,23 @@ const (
 	// AuthClientSecret signs in as the application (client credentials) and
 	// calls /users/<username>/... with application permissions.
 	AuthClientSecret AuthMode = "client_secret"
+	// AuthClientCertificate signs in as the application with a PEM RSA
+	// private key (client assertion / private_key_jwt) and calls
+	// /users/<username>/... with application permissions.
+	AuthClientCertificate AuthMode = "client_cert"
 )
 
 // DefaultAuthority is the Microsoft identity platform host.
 const DefaultAuthority = "https://login.microsoftonline.com"
 
-const graphScope = "https://graph.microsoft.com/.default"
+const (
+	graphScope          = "https://graph.microsoft.com/.default"
+	clientAssertionType = "urn:ietf:params:oauth:client-assertion-type:jwt-bearer"
+	assertionLifetime   = 5 * time.Minute
+)
 
-// Credentials identify one account. Secret is the password or client secret.
+// Credentials identify one account. Secret is the password, client secret, or
+// PEM-encoded RSA private key (for AuthClientCertificate).
 type Credentials struct {
 	Mode     AuthMode
 	Tenant   string
@@ -88,6 +106,9 @@ var permanentCodes = map[int]string{
 	7000215: "Incorrect client secret",
 	7000218: `App has not enabled "Allow public client flows"`,
 	7000222: "Client secret has expired",
+	700024:  "Client assertion is not within its valid time range",
+	700025:  "Client assertion is not signed with the expected certificate",
+	700027:  "Certificate used to sign client assertion is invalid or expired",
 }
 
 // TokenSource fetches and caches an access token for one account.
@@ -188,6 +209,11 @@ func (s *TokenSource) fetchLocked(ctx context.Context) (string, error) {
 	if err := ctx.Err(); err != nil {
 		return "", err
 	}
+	authority := s.Authority
+	if authority == "" {
+		authority = DefaultAuthority
+	}
+	endpoint := authority + "/" + url.PathEscape(s.Creds.Tenant) + "/oauth2/v2.0/token"
 	form := url.Values{"client_id": {s.Creds.ClientID}, "scope": {graphScope}}
 	switch s.Creds.Mode {
 	case AuthPassword:
@@ -197,14 +223,17 @@ func (s *TokenSource) fetchLocked(ctx context.Context) (string, error) {
 	case AuthClientSecret:
 		form.Set("grant_type", "client_credentials")
 		form.Set("client_secret", s.Creds.Secret)
+	case AuthClientCertificate:
+		assertion, err := s.clientAssertion(endpoint)
+		if err != nil {
+			return "", err
+		}
+		form.Set("grant_type", "client_credentials")
+		form.Set("client_assertion_type", clientAssertionType)
+		form.Set("client_assertion", assertion)
 	default:
 		return "", fmt.Errorf("unknown auth mode %q", s.Creds.Mode)
 	}
-	authority := s.Authority
-	if authority == "" {
-		authority = DefaultAuthority
-	}
-	endpoint := authority + "/" + url.PathEscape(s.Creds.Tenant) + "/oauth2/v2.0/token"
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, endpoint, strings.NewReader(form.Encode()))
 	if err != nil {
 		return "", err
@@ -236,6 +265,102 @@ func (s *TokenSource) fetchLocked(ctx context.Context) (string, error) {
 		return s.value, nil
 	}
 	return "", classifyTokenError(resp.StatusCode, tr.Error, tr.Codes)
+}
+
+// clientAssertion builds a signed RS256 JWT for Entra ID private_key_jwt
+// (RFC 7523). audience is the token endpoint the assertion is sent to.
+func (s *TokenSource) clientAssertion(audience string) (string, error) {
+	key, x5t, err := parsePrivateKeyPEM(s.Creds.Secret)
+	if err != nil {
+		return "", err
+	}
+	header := map[string]string{"alg": "RS256", "typ": "JWT"}
+	if x5t != "" {
+		header["x5t"] = x5t
+	}
+	hdr, err := json.Marshal(header)
+	if err != nil {
+		return "", err
+	}
+	var jti [16]byte
+	if _, err := cryptorand.Read(jti[:]); err != nil {
+		return "", fmt.Errorf("client assertion jti: %w", err)
+	}
+	now := s.now()
+	claims := struct {
+		Aud string `json:"aud"`
+		Iss string `json:"iss"`
+		Sub string `json:"sub"`
+		Jti string `json:"jti"`
+		Nbf int64  `json:"nbf"`
+		Exp int64  `json:"exp"`
+	}{
+		Aud: audience,
+		Iss: s.Creds.ClientID,
+		Sub: s.Creds.ClientID,
+		Jti: hex.EncodeToString(jti[:]),
+		Nbf: now.Unix(),
+		Exp: now.Add(assertionLifetime).Unix(),
+	}
+	clm, err := json.Marshal(claims)
+	if err != nil {
+		return "", err
+	}
+	enc := base64.RawURLEncoding
+	signingInput := enc.EncodeToString(hdr) + "." + enc.EncodeToString(clm)
+	digest := sha256.Sum256([]byte(signingInput))
+	sig, err := rsa.SignPKCS1v15(cryptorand.Reader, key, crypto.SHA256, digest[:])
+	if err != nil {
+		return "", fmt.Errorf("sign client assertion: %w", err)
+	}
+	return signingInput + "." + enc.EncodeToString(sig), nil
+}
+
+// parsePrivateKeyPEM accepts PKCS#1 ("RSA PRIVATE KEY") or PKCS#8
+// ("PRIVATE KEY") RSA keys. If the PEM also contains a CERTIFICATE block its
+// SHA-1 thumbprint is returned for the optional x5t header.
+func parsePrivateKeyPEM(raw string) (*rsa.PrivateKey, string, error) {
+	invalid := func(reason string) (*rsa.PrivateKey, string, error) {
+		return nil, "", &AuthError{Code: "invalid_pem", Reason: reason}
+	}
+	rest := []byte(strings.TrimSpace(raw))
+	var key *rsa.PrivateKey
+	var x5t string
+	for {
+		var block *pem.Block
+		block, rest = pem.Decode(rest)
+		if block == nil {
+			break
+		}
+		switch block.Type {
+		case "RSA PRIVATE KEY":
+			k, err := x509.ParsePKCS1PrivateKey(block.Bytes)
+			if err != nil {
+				return invalid("Invalid RSA private key in PEM")
+			}
+			key = k
+		case "PRIVATE KEY":
+			k, err := x509.ParsePKCS8PrivateKey(block.Bytes)
+			if err != nil {
+				return invalid("Invalid PKCS#8 private key in PEM")
+			}
+			rsaKey, ok := k.(*rsa.PrivateKey)
+			if !ok {
+				return invalid("PEM private key must be RSA (Entra requires RS256)")
+			}
+			key = rsaKey
+		case "CERTIFICATE":
+			sum := sha1.Sum(block.Bytes) //nolint:gosec // x5t is defined as a SHA-1 thumbprint
+			x5t = base64.RawURLEncoding.EncodeToString(sum[:])
+		}
+	}
+	if key == nil {
+		return invalid("PEM must contain an RSA private key (RSA PRIVATE KEY or PRIVATE KEY)")
+	}
+	if key.N.BitLen() < 2048 {
+		return invalid("RSA private key must be at least 2048 bits")
+	}
+	return key, x5t, nil
 }
 
 func classifyTokenError(status int, code string, codes []int) error {

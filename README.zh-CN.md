@@ -85,6 +85,8 @@ cp config.example.yaml config.yaml   # 填写 admin_token 和 encryption_key
 | `interval_max` | `2000s` | 每轮结束后的最长随机等待间隔（在 `[interval_min, interval_max)` 内均匀随机）。 |
 | `resume_after` | `24h` | 自动暂停后发起一次自动恢复探测的基础等待时间（连续失败按 `resume_after * 2^(n-1)` 退避，上限 7 天）。 |
 | `concurrency` | `8` | 单轮内并发请求 Microsoft Graph 的最大数量。 |
+
+上述四项调度参数也可在**设置**弹窗的**调度**标签页修改；保存后数据库值会在重启时覆盖 `config.yaml` 中的对应项。
 | `notify.bark_url` | `""` | 可选的 Bark 推送地址（`https://api.day.app/<key>`），仅作初始值，详见下文。 |
 
 配置文件中不再填写账号；包含 `accounts` 字段的配置在启动时会被拒绝。
@@ -97,7 +99,9 @@ Telegram 推送需要来自 `@BotFather` 的 Bot Token 以及 Chat ID（个人�
 
 ## 账号管理
 
-账号的添加、修改和删除均在 Web 界面完成。点击账号列表上方的**添加账号**（或在尚无账号时的概览页）会进入六步引导向导（`#/add`）：区分下方三个账号、选择 `password` 或 `client_secret` 登录方式（附各自调用的端点数）、准备刷新账号（许可证、首次改密、安全默认值）、注册 Entra ID 应用、授予权限并完成管理员同意、填写表单（内置常见 AADSTS 错误排查）。登录验证失败时会直接提示对应错误码的解决办法。**修改凭据**与**删除**位于账号列表每行的 `⋯` 菜单及账号详情页顶部。
+账号的添加、修改和删除均在 Web 界面完成。点击账号列表上方的**添加账号**（或在尚无账号时的概览页）会进入六步引导向导（`#/add`）：区分下方三个账号、选择 `password`、`client_secret` 或 `client_cert` 登录方式（附各自调用的端点数）、准备刷新账号（许可证、首次改密、安全默认值）、注册 Entra ID 应用、授予权限并完成管理员同意、填写表单（内置常见 AADSTS 错误排查）。登录验证失败时会直接提示对应错误码的解决办法。**修改凭据**与**删除**位于账号列表每行的 `⋯` 菜单及账号详情页顶部。
+
+`client_cert` 用 PEM 格式的 RSA 私钥（PKCS#1 `RSA PRIVATE KEY` 或 PKCS#8 `PRIVATE KEY`，至少 2048 位）签发 RS256 `client_assertion` JWT 登录，与 `client_secret` 使用相同的应用程序权限和端点；将公钥证书（`.cer`/`.crt`）上传到 Entra 应用注册，私钥以加密形式保存在数据库中。凭据（密码、客户端密钥、PEM 私钥）上限为 16384 字节。
 
 一个 E5 开发者租户涉及三个容易混淆的账号：
 
@@ -120,6 +124,8 @@ Telegram 推送需要来自 `@BotFather` 的 Bot Token 以及 Chat ID（个人�
 所有持久化数据保存在 `database` 指定的单个 SQLite 文件中（权限 `0600`，运行时同目录会伴随 `-wal` 和 `-shm` 文件）。删除账号时会一并删除其历史记录。
 
 历史保留量可在**设置**弹窗（齿轮图标）的**数据保留**标签页调整：每个账号保留的轮次数（10–500，默认 50，供账号页历史和端点统计使用），以及每日计数保留天数（3–365，默认 3，含今天）。调小数值并在保存时会立即清理超出范围的旧记录。
+
+**调度**标签页可调整 `interval_min`（60–86400 秒）、`interval_max`（61–172800 秒，须大于 `interval_min`）、`resume_after`（60–604800 秒）和 `concurrency`（1–64）。保存后从下一轮生效，并覆盖 `config.yaml` 中的对应项。
 
 从 0.2.x 升级：Docker 内置配置已切换为 `database`；自备配置文件请将 `state_file` 替换为同目录下的 `database`。首次使用空数据库启动时，服务会在单个事务中自动导入同目录下的 `accounts.json`、`state.json` 和 `notify.json`，并将原文件重命名为 `*.imported`。若导入失败，服务不会启动，数据库与原文件均保持原样。
 

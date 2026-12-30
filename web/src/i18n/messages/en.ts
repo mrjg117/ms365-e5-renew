@@ -102,6 +102,7 @@ export const en = {
     auth: {
       password: "Password",
       client_secret: "Client secret",
+      client_cert: "Certificate",
     },
     subscriptionStatus: {
       Enabled: { label: "Active", nextLabel: "Expires" },
@@ -363,6 +364,7 @@ export const en = {
   settingsDialog: {
     title: "Settings",
     tabNotify: "Notifications",
+    tabSchedule: "Schedule",
     tabRetention: "Data retention",
     unsavedTitle: "Unsaved changes",
     unsavedDesc: "Closing will discard your unsaved changes.",
@@ -395,6 +397,34 @@ export const en = {
     loadingAria: "Loading data retention",
   },
 
+  schedule: {
+    heading: "Schedule",
+    subtitle: "Round intervals and concurrency",
+    intro:
+      "Each account waits a random interval between rounds. Saved here overrides the matching config.yaml values; changes apply from the next round.",
+    intervalMinLabel: "Minimum interval (seconds)",
+    intervalMinDesc: (min: number, max: number, def: number) =>
+      `Lower bound of the random wait after a round. Range ${min}–${max}, default ${def}.`,
+    intervalMaxLabel: "Maximum interval (seconds)",
+    intervalMaxDesc: (min: number, max: number, def: number) =>
+      `Upper bound (exclusive), must exceed the minimum. Range ${min}–${max}, default ${def}.`,
+    resumeAfterLabel: "Auto-resume base delay (seconds)",
+    resumeAfterDesc: (min: number, max: number, def: number) =>
+      `First retry after an automatic pause, then doubles on each failed probe up to 7 days. Range ${min}–${max}, default ${def}.`,
+    concurrencyLabel: "Concurrency",
+    concurrencyDesc: (min: number, max: number, def: number) =>
+      `Maximum concurrent Graph requests inside one round. Range ${min}–${max}, default ${def}.`,
+    outOfRange: (min: number, max: number) => `Enter an integer between ${min} and ${max}`,
+    maxMustExceedMin: "Maximum interval must be greater than minimum interval",
+    discard: "Discard changes",
+    save: "Save schedule",
+    savedToast: "Saved schedule settings",
+    saveFailed: "Failed to save schedule settings",
+    loadFailed: "Failed to load schedule settings",
+    cannotLoadTitle: "Could not load schedule settings",
+    loadingAria: "Loading schedule settings",
+  },
+
   pauseDialog: {
     title: (name: string) => `Pause account "${name}"`,
     description:
@@ -417,8 +447,10 @@ export const en = {
     tenantDesc: "Directory (tenant) ID or domain",
     secretPasswordLabel: "New password",
     secretAppLabel: "New client secret",
+    secretCertLabel: "New PEM private key",
     secretPasswordDesc: "Sent as typed",
     secretAppDesc: 'Use the "Value" column, not "Secret ID"',
+    secretCertDesc: 'PEM RSA private key (PKCS#1 or PKCS#8), at least 2048 bits',
     submit: "Sign in and save",
   },
 
@@ -496,6 +528,11 @@ export const en = {
       count > 0
         ? `Calls ${count} ${plural("en", count, { one: "endpoint", other: "endpoints" })} as the app to read the specified user's data. Unaffected by MFA, but the client secret expires and must be rotated.`
         : "Calls app-only endpoints as the app to read the specified user's data. Unaffected by MFA, but the client secret expires and must be rotated.",
+    authCertLabel: "Certificate (PEM)",
+    authCertDesc: (count: number) =>
+      count > 0
+        ? `Calls ${count} ${plural("en", count, { one: "endpoint", other: "endpoints" })} as the app using an RSA private key in PEM format. Unaffected by MFA; upload the public certificate to Entra and keep the private key safe.`
+        : "Calls app-only endpoints as the app using an RSA private key in PEM format. Unaffected by MFA; upload the public certificate to Entra and keep the private key safe.",
     exampleCatalogNote: (count: number) =>
       `This build uses the example endpoint catalog (${count} ${plural("en", count, { one: "endpoint", other: "endpoints" })}) because it was built without a private catalog. See "Endpoint catalog" in the README.`,
     adminCenterLink: "Microsoft 365 admin center",
@@ -531,6 +568,8 @@ export const en = {
       'Go to "Authentication", set "Allow public client flows" to "Yes", and save. Password sign-in does not send a client secret; leaving this off fails with 7000218.',
     step4Secret4:
       'Go to "Certificates & secrets → Client secrets → New client secret", choose an expiration period, and add it. Copy the "Value" column immediately — not "Secret ID" — as it is hidden after leaving the page. Rotate the secret before expiry to avoid 7000222.',
+    step4Cert4:
+      'Go to "Certificates & secrets → Certificates → Upload certificate" and upload a .cer/.crt public certificate (you can generate a self-signed RSA key pair with OpenSSL). Keep the matching RSA private key as PEM (PKCS#1 "RSA PRIVATE KEY" or PKCS#8 "PRIVATE KEY", at least 2048 bits) for step 6. The certificate must be valid and unexpired.',
     delegatedPermissions: "Delegated permissions",
     applicationPermissions: "Application permissions",
     step5Item1: (permType: string) =>
@@ -548,6 +587,8 @@ export const en = {
       "Before saving, the service tests sign-in once with these details. Your password is encrypted in the browser before sending, stored encrypted in the service's data directory, and never shown again.",
     step6IntroClientSecret:
       "Before saving, the service tests sign-in once with these details. Your client secret is encrypted in the browser before sending, stored encrypted in the service's data directory, and never shown again.",
+    step6IntroClientCert:
+      "Before saving, the service tests sign-in once with these details. Your PEM private key is encrypted in the browser before sending, stored encrypted in the service's data directory, and never shown again.",
     formAria: "Add account",
     nameLabel: "Account name",
     nameDesc:
@@ -563,12 +604,16 @@ export const en = {
       "Leave blank to use the domain after @ in the sign-in name, or enter a directory (tenant) ID",
     secretLabelPassword: "Refresh account password",
     secretLabelSecret: "Client secret value",
+    secretLabelCert: "PEM private key",
     secretDescPassword: "The new password set in step 3, sent as typed",
     secretDescSecret: 'The "Value" column, not "Secret ID"',
+    secretDescCert: 'The RSA private key matching the uploaded certificate (PKCS#1 or PKCS#8 PEM)',
     incompleteHintPassword:
       "Fill in name, sign-in name, client ID, and password before adding.",
     incompleteHintClientSecret:
       "Fill in name, sign-in name, client ID, and client secret before adding.",
+    incompleteHintClientCert:
+      "Fill in name, sign-in name, client ID, and PEM private key before adding.",
     submitBtn: "Sign in and add",
     afterAddNote:
       "After adding, you will open the account page and the first round will start within 10 seconds. If sign-in fails, troubleshooting tips appear below the error.",
@@ -685,7 +730,7 @@ export const en = {
     invalid_account_name:
       "Account name may use only lowercase letters, digits, - and _, starting with a letter or digit (max 32 characters)",
     account_exists: "An account with this name already exists",
-    invalid_auth: "Sign-in mode must be password or client_secret",
+    invalid_auth: "Sign-in mode must be password, client_secret or client_cert",
     invalid_username:
       "Sign-in name must be a work email address, e.g. renew@tenant.onmicrosoft.com",
     invalid_client_id:
@@ -695,7 +740,7 @@ export const en = {
     secret_required: "Password or client secret is required",
     secret_empty: "Password or client secret cannot be empty",
     secret_too_long: (limitBytes: number) =>
-      `Password or client secret cannot exceed ${limitBytes} ${plural("en", limitBytes, { one: "byte", other: "bytes" })}`,
+      `Secret cannot exceed ${limitBytes} ${plural("en", limitBytes, { one: "byte", other: "bytes" })}`,
     secret_unreadable:
       "Could not decrypt password or client secret. Refresh the page and try again.",
     no_changes: "No fields to update",
@@ -713,6 +758,14 @@ export const en = {
       `Rounds kept per account must be between ${min} and ${max}`,
     invalid_retention_days: (min: number, max: number) =>
       `Days of daily counts must be between ${min} and ${max}`,
+    invalid_schedule_interval_min: (min: number, max: number) =>
+      `Minimum interval must be between ${min} and ${max} seconds`,
+    invalid_schedule_interval_max: (min: number, max: number) =>
+      `Maximum interval must be between ${min} and ${max} seconds`,
+    invalid_schedule_resume_after: (min: number, max: number) =>
+      `Auto-resume base delay must be between ${min} and ${max} seconds`,
+    invalid_schedule_concurrency: (min: number, max: number) =>
+      `Concurrency must be between ${min} and ${max}`,
     httpFallback: (status: number) => `Request failed (HTTP ${status})`,
     signInFailedCode: (code: string) => `Sign-in failed (${code})`,
     signInRejectedFormat: (code: string, reason: string) => `${code}: ${reason}`,
