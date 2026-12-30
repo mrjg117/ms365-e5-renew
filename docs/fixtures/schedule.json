@@ -1,0 +1,24 @@
+{
+  "interval_min": 1000,
+  "interval_max": 2000,
+  "resume_after": 86400,
+  "concurrency": 8,
+  "defaults": {
+    "interval_min": 1000,
+    "interval_max": 2000,
+    "resume_after": 86400,
+    "concurrency": 8
+  },
+  "min": {
+    "interval_min": 60,
+    "interval_max": 61,
+    "resume_after": 60,
+    "concurrency": 1
+  },
+  "max": {
+    "interval_min": 86400,
+    "interval_max": 172800,
+    "resume_after": 604800,
+    "concurrency": 64
+  }
+}

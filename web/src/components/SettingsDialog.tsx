@@ -8,8 +8,9 @@ import type { ApiError } from "../api/client";
 import { useI18n } from "../i18n";
 import { GlobalNotifyCard } from "./NotifyCards";
 import { RetentionCard } from "./RetentionCard";
+import { ScheduleCard } from "./ScheduleCard";
 
-type SettingsTab = "notify" | "retention";
+type SettingsTab = "notify" | "schedule" | "retention";
 
 interface SettingsDialogProps {
   open: boolean;
@@ -22,13 +23,20 @@ export function SettingsDialog({ open, onClose, onUnauthorized }: SettingsDialog
   const { m } = useI18n();
   const [tab, setTab] = useState<SettingsTab>("notify");
   const [notifyDirty, setNotifyDirty] = useState(false);
+  const [scheduleDirty, setScheduleDirty] = useState(false);
   const [retentionDirty, setRetentionDirty] = useState(false);
-  const dirty = notifyDirty || retentionDirty;
+  const tabDirty: Record<SettingsTab, boolean> = {
+    notify: notifyDirty,
+    schedule: scheduleDirty,
+    retention: retentionDirty,
+  };
+  const dirty = notifyDirty || scheduleDirty || retentionDirty;
   const [confirmingDiscard, setConfirmingDiscard] = useState(false);
 
   function close() {
     setTab("notify");
     setNotifyDirty(false);
+    setScheduleDirty(false);
     setRetentionDirty(false);
     setConfirmingDiscard(false);
     onClose();
@@ -55,8 +63,8 @@ export function SettingsDialog({ open, onClose, onUnauthorized }: SettingsDialog
         if (next) return;
         if (dirty) {
           // Show the tab that holds the edits next to the prompt.
-          if (!(tab === "notify" ? notifyDirty : retentionDirty)) {
-            setTab(notifyDirty ? "notify" : "retention");
+          if (!tabDirty[tab]) {
+            setTab((Object.keys(tabDirty) as SettingsTab[]).find((k) => tabDirty[k]) ?? tab);
           }
           setConfirmingDiscard(true);
         } else close();
@@ -107,14 +115,18 @@ export function SettingsDialog({ open, onClose, onUnauthorized }: SettingsDialog
             variant="segmented"
             tabs={[
               { value: "notify", label: tabLabel(m.settingsDialog.tabNotify, notifyDirty) },
+              { value: "schedule", label: tabLabel(m.settingsDialog.tabSchedule, scheduleDirty) },
               { value: "retention", label: tabLabel(m.settingsDialog.tabRetention, retentionDirty) },
             ]}
             value={tab}
             onValueChange={(value) => setTab(value as SettingsTab)}
           />
-          {/* Both cards stay mounted so a draft survives switching tabs. */}
+          {/* All cards stay mounted so a draft survives switching tabs. */}
           <div hidden={tab !== "notify"}>
             <GlobalNotifyCard onUnauthorized={onUnauthorized} onDirtyChange={setNotifyDirty} />
+          </div>
+          <div hidden={tab !== "schedule"}>
+            <ScheduleCard onUnauthorized={onUnauthorized} onDirtyChange={setScheduleDirty} />
           </div>
           <div hidden={tab !== "retention"}>
             <RetentionCard onUnauthorized={onUnauthorized} onDirtyChange={setRetentionDirty} />

@@ -19,6 +19,8 @@ import type {
   PauseRequestBody,
   RetentionResponse,
   RetentionUpdate,
+  ScheduleResponse,
+  ScheduleUpdate,
   SealedSecret,
   SubscriptionsResponse,
   TransitKey,
@@ -306,6 +308,17 @@ export const api = {
 
   updateRetention(update: RetentionUpdate): Promise<RetentionResponse> {
     return request<RetentionResponse>("api/retention", {
+      method: "PUT",
+      body: update,
+    });
+  },
+
+  getSchedule(signal?: AbortSignal): Promise<ScheduleResponse> {
+    return request<ScheduleResponse>("api/schedule", { signal });
+  },
+
+  updateSchedule(update: ScheduleUpdate): Promise<ScheduleResponse> {
+    return request<ScheduleResponse>("api/schedule", {
       method: "PUT",
       body: update,
     });

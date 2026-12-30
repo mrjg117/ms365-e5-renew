@@ -25,6 +25,8 @@ timezone: Asia/Shanghai
 database: /data/ms365-e5-renew.db
 
 # Random delay between rounds per account: uniform [interval_min, interval_max).
+# These four values can also be edited in the Settings > Schedule tab; once saved
+# in the web UI, the database values override config.yaml on restart.
 interval_min: 1000s
 interval_max: 2000s
 

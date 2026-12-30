@@ -10,6 +10,7 @@ import {
   validateNotifyTestResponse,
   validateOverviewResponse,
   validateRetentionResponse,
+  validateScheduleResponse,
   validateSubscriptionsResponse,
   validateTransitKey,
 } from "./schema";
@@ -22,6 +23,7 @@ import type {
   NotifyTestResponse,
   OverviewResponse,
   RetentionResponse,
+  ScheduleResponse,
   SubscriptionsResponse,
   TransitKey,
 } from "./types";
@@ -50,6 +52,7 @@ describe("docs/fixtures API contract validation", () => {
     "notify-test.json": (d): NotifyTestResponse =>
       validateNotifyTestResponse(d),
     "retention.json": (d): RetentionResponse => validateRetentionResponse(d),
+    "schedule.json": (d): ScheduleResponse => validateScheduleResponse(d),
     "subscriptions-main.json": (d): SubscriptionsResponse =>
       validateSubscriptionsResponse(d),
   };

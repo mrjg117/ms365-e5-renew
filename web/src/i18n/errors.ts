@@ -173,6 +173,26 @@ export function formatApiError(
           numParam(err.params, "min") ?? 0,
           numParam(err.params, "max") ?? 0,
         );
+      case "invalid_schedule_interval_min":
+        return se.invalid_schedule_interval_min(
+          numParam(err.params, "min") ?? 0,
+          numParam(err.params, "max") ?? 0,
+        );
+      case "invalid_schedule_interval_max":
+        return se.invalid_schedule_interval_max(
+          numParam(err.params, "min") ?? 0,
+          numParam(err.params, "max") ?? 0,
+        );
+      case "invalid_schedule_resume_after":
+        return se.invalid_schedule_resume_after(
+          numParam(err.params, "min") ?? 0,
+          numParam(err.params, "max") ?? 0,
+        );
+      case "invalid_schedule_concurrency":
+        return se.invalid_schedule_concurrency(
+          numParam(err.params, "min") ?? 0,
+          numParam(err.params, "max") ?? 0,
+        );
       case "http_error":
         return se.httpFallback(err.status);
       default:

@@ -28,6 +28,7 @@ var migrationFS embed.FS
 const (
 	settingNotify    = "notify"
 	settingRetention = "retention"
+	settingSchedule  = "schedule"
 	settingImported  = "imported_json"
 )
 
@@ -60,6 +61,7 @@ type storedData struct {
 	Accounts  []storedAccountData // in saved order
 	Notify    *notify.Settings    // nil until saved in the web UI
 	Retention Retention
+	Schedule  *Schedule // nil until saved in the web UI
 }
 
 // storedAccountData is one account with its state and history.
@@ -297,6 +299,15 @@ func (st *store) loadSettings(out *storedData) error {
 				return fmt.Errorf("setting %s: %w", key, err)
 			}
 			out.Retention = r
+		case settingSchedule:
+			var v Schedule
+			if err := json.Unmarshal([]byte(value), &v); err != nil {
+				return fmt.Errorf("setting %s: %w", key, err)
+			}
+			if err := v.validate(); err != nil {
+				return fmt.Errorf("setting %s: %w", key, err)
+			}
+			out.Schedule = &v
 		}
 	}
 	return rows.Err()
@@ -521,6 +532,13 @@ func saveNotifyTx(tx *sql.Tx, set notify.Settings) error {
 		}
 	}
 	return nil
+}
+
+// saveSchedule stores the runtime scheduling settings.
+func (st *store) saveSchedule(s Schedule) error {
+	return st.tx(func(tx *sql.Tx) error {
+		return putSettingTx(tx, settingSchedule, s)
+	})
 }
 
 // saveRetention stores r and drops what it no longer keeps, for every account.

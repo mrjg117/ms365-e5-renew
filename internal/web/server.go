@@ -50,6 +50,8 @@ type Backend interface {
 	TestNotify(ctx context.Context, req app.NotifyTestRequest) (app.NotifyTestResponse, error)
 	RetentionSettings() app.RetentionResponse
 	UpdateRetention(u app.RetentionUpdate) (app.RetentionResponse, error)
+	ScheduleSettings() app.ScheduleResponse
+	UpdateSchedule(u app.ScheduleUpdate) (app.ScheduleResponse, error)
 }
 
 // Options configures the HTTP handler.
@@ -171,6 +173,10 @@ func (h *Handler) serveAPI(w http.ResponseWriter, r *http.Request) {
 
 	case r.URL.Path == "/api/retention":
 		h.handleRetention(w, r)
+		return
+
+	case r.URL.Path == "/api/schedule":
+		h.handleSchedule(w, r)
 		return
 
 	case strings.HasPrefix(r.URL.Path, "/api/accounts/"):
@@ -348,6 +354,26 @@ func (h *Handler) handleNotify(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		resp, err := h.backend.UpdateGlobalNotify(body)
+		if err != nil {
+			h.writeDomainError(w, err)
+			return
+		}
+		writeJSON(w, http.StatusOK, resp)
+	default:
+		writeMethodNotAllowed(w, "GET, PUT")
+	}
+}
+
+func (h *Handler) handleSchedule(w http.ResponseWriter, r *http.Request) {
+	switch r.Method {
+	case http.MethodGet:
+		writeJSON(w, http.StatusOK, h.backend.ScheduleSettings())
+	case http.MethodPut:
+		var body app.ScheduleUpdate
+		if !decodeBody(w, r, &body) {
+			return
+		}
+		resp, err := h.backend.UpdateSchedule(body)
 		if err != nil {
 			h.writeDomainError(w, err)
 			return
