@@ -20,22 +20,10 @@ COPY web/dist/.gitkeep ./web/dist/.gitkeep
 COPY --from=frontend /src/web/dist ./web/dist
 ARG VERSION=dev
 ARG COMMIT=
-# With a "catalog" build secret (a JSON catalog in the format of
-# internal/graph/catalog.example.json) the binary embeds that catalog,
-# encoded; without it, the example catalog. Secrets do not change the cache
-# key, so pass the file's SHA-256 here to rebuild when the catalog changes.
-ARG CATALOG_SHA256=
 ARG TARGETOS TARGETARCH
-RUN --mount=type=secret,id=catalog \
-    set -e; tags=; \
-    if [ -s /run/secrets/catalog ]; then \
-        go run ./cmd/catalogenc < /run/secrets/catalog > internal/graph/catalog.private.bin; \
-        tags=privatecatalog; \
-    fi; \
-    CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH go build -trimpath -tags "$tags" \
+RUN CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH go build -trimpath \
         -ldflags "-s -w -X main.version=${VERSION} -X main.commit=${COMMIT}" \
         -o /out/ms365-e5-renew ./cmd/ms365-e5-renew; \
-    rm -f internal/graph/catalog.private.bin; \
     mkdir -p /data
 
 FROM gcr.io/distroless/static-debian13:nonroot

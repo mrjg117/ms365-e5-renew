@@ -1,11 +1,9 @@
 package graph
 
-//go:generate go test -tags privatecatalog -run ^TestREADMESync$ -update-readme
+//go:generate go test -run ^TestREADMESync$ -update-readme
 
 import (
 	"bytes"
-	"crypto/sha256"
-	"encoding/binary"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -39,14 +37,6 @@ func (e Endpoint) Version() string {
 	}
 	return "v1.0"
 }
-
-// Catalog sources reported by CatalogSource.
-const (
-	// CatalogExample is the public catalog.example.json of a default build.
-	CatalogExample = "example"
-	// CatalogPrivate is a catalog compiled in with the privatecatalog build tag.
-	CatalogPrivate = "private"
-)
 
 // CatalogSource tells which catalog this build uses.
 const CatalogSource = catalogSource
@@ -98,40 +88,6 @@ func ParseCatalog(raw []byte) ([]Endpoint, error) {
 		return nil, errors.New("no app_only endpoint, so app-only accounts would send nothing")
 	}
 	return eps, nil
-}
-
-var catalogMagic = []byte("ms365-e5-renew/catalog/1\n")
-
-// EncodeCatalog checks a JSON catalog and returns the form a privatecatalog
-// build embeds. It only keeps paths away from tools such as strings; it is
-// obfuscation, not encryption.
-func EncodeCatalog(raw []byte) ([]byte, error) {
-	if _, err := ParseCatalog(raw); err != nil {
-		return nil, err
-	}
-	out := append(slices.Clone(catalogMagic), raw...)
-	xorKeystream(out[len(catalogMagic):])
-	return out, nil
-}
-
-// DecodeCatalog reverses EncodeCatalog.
-func DecodeCatalog(blob []byte) ([]byte, error) {
-	if !bytes.HasPrefix(blob, catalogMagic) {
-		return nil, errors.New("not an encoded catalog; produce it with cmd/catalogenc")
-	}
-	raw := slices.Clone(blob[len(catalogMagic):])
-	xorKeystream(raw)
-	return raw, nil
-}
-
-func xorKeystream(b []byte) {
-	var block [sha256.Size]byte
-	for i := range b {
-		if i%sha256.Size == 0 {
-			block = sha256.Sum256(binary.BigEndian.AppendUint64(slices.Clone(catalogMagic), uint64(i/sha256.Size)))
-		}
-		b[i] ^= block[i%sha256.Size]
-	}
 }
 
 // Available returns a copy of the endpoints usable with the given token kind.

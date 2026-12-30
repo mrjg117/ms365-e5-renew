@@ -8,4 +8,3 @@
 /ms365-e5-renew.db*
 *.secret
 .env
-/internal/graph/catalog.private.bin

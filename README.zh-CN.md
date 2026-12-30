@@ -161,23 +161,10 @@ docker compose cp ms365-e5-renew:/data/backup-2026-12-01.db .
 
 ## 端点清单
 
-每一轮从编译进二进制的端点清单中随机抽取一部分调用。端点路径不公开：轮次结果、端点统计、API 和 Web 界面都只用清单编号和所需权限标识端点（例如 `#07 · Mail.Read`），数据库也只保存这两项。
+每一轮从编译进二进制的端点清单中随机抽取一部分调用。轮次结果、端点统计、API 和 Web 界面都只用清单编号和所需权限标识端点（例如 `#07 · Mail.Read`），数据库也只保存这两项。
 
-- 发布镜像内嵌私有清单，清单经过编码，二进制中不会出现明文路径。这只是混淆，不是加密。
-- 没有提供私有清单的构建使用 [internal/graph/catalog.example.json](internal/graph/catalog.example.json)，这是一个只有 7 个端点的示例。此时服务启动日志会显示 `catalog=example`，**添加账号**向导也会给出提示。
-- 如需使用自己的清单，按示例的格式写一个 JSON 文件，放在仓库之外。每一项包含固定的正整数 `id`、`path`、`method`（`GET` 或 `PUT`）、可选的 `beta` 和 `app_only`，以及所需的 `permission`；至少要有一项是 `app_only`。构建时传入该文件：
-
-  ```sh
-  # Docker 镜像：文件作为构建 secret 传入，不会进入任何镜像层。
-  docker buildx build --secret id=catalog,src=/path/to/catalog.json \
-    --build-arg CATALOG_SHA256="$(sha256sum /path/to/catalog.json | cut -d' ' -f1)" .
-
-  # 本地二进制：internal/graph/catalog.private.bin 已被 git 忽略。
-  go run ./cmd/catalogenc < /path/to/catalog.json > internal/graph/catalog.private.bin
-  CGO_ENABLED=0 go build -trimpath -tags privatecatalog -o bin/ms365-e5-renew ./cmd/ms365-e5-renew
-  ```
-
-  清单文件每次改动后都要更新 `CATALOG_SHA256`：构建 secret 的变化不会让 Docker 构建缓存失效。
+- 清单以明文 JSON 写在 [internal/graph/catalog_data.go](internal/graph/catalog_data.go) 中（当前 34 个委托权限端点、24 个应用程序权限端点）。服务启动日志显示 `catalog=private`。
+- 如需修改，直接编辑 `catalog_data.go` 里的 JSON。每一项包含固定的正整数 `id`、`path`、`method`（`GET` 或 `PUT`）、可选的 `beta` 和 `app_only`，以及所需的 `permission`；至少要有一项是 `app_only`。改完后运行 `go generate ./internal/graph` 同步 README 里的权限摘要。
 
 ## 从 `Microsoft365_E5_Renew_X` 迁移
 

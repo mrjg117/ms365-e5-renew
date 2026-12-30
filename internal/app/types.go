@@ -234,7 +234,7 @@ type AccountDetailResponse struct {
 // EndpointsResponse is the payload of GET /api/endpoints. It describes the
 // compiled endpoint catalog without listing its paths.
 type EndpointsResponse struct {
-	// Source is graph.CatalogPrivate or graph.CatalogExample.
+	// Source names the compiled catalog ("private").
 	Source      string              `json:"source"`
 	Counts      EndpointCounts      `json:"counts"`
 	Permissions EndpointPermissions `json:"permissions"`

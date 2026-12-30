@@ -1,7 +1,4 @@
 # Builds and publishes the multi-arch image to GHCR.
-# Optional: add a repository secret named E5_CATALOG containing a catalog JSON
-# (same format as internal/graph/catalog.example.json) to embed it as the
-# private catalog. Without it the example catalog (7 endpoints) is embedded.
 name: Docker
 
 on:
@@ -45,5 +42,3 @@ jobs:
           build-args: |
             VERSION=${{ github.ref_name }}
             COMMIT=${{ github.sha }}
-          secrets: |
-            catalog=${{ secrets.E5_CATALOG }}

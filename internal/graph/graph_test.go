@@ -1,15 +1,12 @@
 package graph_test
 
 import (
-	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
 	"io"
 	"net/http"
 	"net/http/httptest"
-	"os"
-	"reflect"
 	"slices"
 	"strings"
 	"sync"
@@ -612,56 +609,6 @@ func TestEndpointsAndPermissions(t *testing.T) {
 	for _, p := range graph.Permissions(true) {
 		if !slices.Contains(perms, p) {
 			t.Errorf("application permission %s is missing from the delegated list", p)
-		}
-	}
-}
-
-func TestExampleCatalog(t *testing.T) {
-	raw, err := os.ReadFile("catalog.example.json")
-	if err != nil {
-		t.Fatal(err)
-	}
-	eps, err := graph.ParseCatalog(raw)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if graph.CatalogSource == graph.CatalogExample && !reflect.DeepEqual(eps, graph.Endpoints) {
-		t.Fatal("default build does not use catalog.example.json")
-	}
-}
-
-func TestCatalogEncoding(t *testing.T) {
-	raw := []byte(`[{"id":3,"path":"/me/hidden/path","method":"GET","app_only":true,"permission":"User.Read.All"}]`)
-	blob, err := graph.EncodeCatalog(raw)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if bytes.Contains(blob, []byte("/me/hidden/path")) || bytes.Contains(blob, []byte("User.Read.All")) {
-		t.Fatal("encoded catalog contains plain text")
-	}
-	got, err := graph.DecodeCatalog(blob)
-	if err != nil || !bytes.Equal(got, raw) {
-		t.Fatalf("DecodeCatalog = %q, %v", got, err)
-	}
-	if _, err := graph.DecodeCatalog(raw); err == nil {
-		t.Fatal("DecodeCatalog accepted plain JSON")
-	}
-
-	for name, bad := range map[string]string{
-		"empty":         `[]`,
-		"unknown field": `[{"id":1,"path":"/a","method":"GET","app_only":true,"permission":"P","x":1}]`,
-		"duplicate id":  `[{"id":1,"path":"/a","method":"GET","app_only":true,"permission":"P"},{"id":1,"path":"/b","method":"GET","permission":"P"}]`,
-		"zero id":       `[{"id":0,"path":"/a","method":"GET","app_only":true,"permission":"P"}]`,
-		"relative path": `[{"id":1,"path":"a","method":"GET","app_only":true,"permission":"P"}]`,
-		"bad method":    `[{"id":1,"path":"/a","method":"POST","app_only":true,"permission":"P"}]`,
-		"no permission": `[{"id":1,"path":"/a","method":"GET","app_only":true}]`,
-		"no app_only":   `[{"id":1,"path":"/a","method":"GET","permission":"P"}]`,
-	} {
-		_, err := graph.EncodeCatalog([]byte(bad))
-		if err == nil {
-			t.Errorf("%s: EncodeCatalog accepted %s", name, bad)
-		} else if strings.Contains(err.Error(), "/a") {
-			t.Errorf("%s: error names the path: %v", name, err)
 		}
 	}
 }

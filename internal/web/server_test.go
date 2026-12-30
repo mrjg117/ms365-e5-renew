@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"flag"
 	"io"
 	"log/slog"
 	"math/rand/v2"
@@ -96,11 +97,22 @@ func TestFixtureRoundTrip(t *testing.T) {
 	}
 }
 
+var updateEndpointsFixture = flag.Bool("update-endpoints-fixture", false, "regenerate docs/fixtures/endpoints.json from the compiled catalog")
+
 func TestEndpointsMatchFixture(t *testing.T) {
-	if graph.CatalogSource != graph.CatalogExample {
-		t.Skip("docs/fixtures/endpoints.json describes the example catalog")
+	got := app.AllEndpoints()
+	path := filepath.Join("..", "..", "docs", "fixtures", "endpoints.json")
+	if *updateEndpointsFixture {
+		raw, err := json.MarshalIndent(got, "", "  ")
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(path, append(raw, '\n'), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		return
 	}
-	raw, err := os.ReadFile(filepath.Join("..", "..", "docs", "fixtures", "endpoints.json"))
+	raw, err := os.ReadFile(path)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -108,7 +120,6 @@ func TestEndpointsMatchFixture(t *testing.T) {
 	if err := json.Unmarshal(raw, &want); err != nil {
 		t.Fatal(err)
 	}
-	got := app.AllEndpoints()
 	if !reflect.DeepEqual(want, got) {
 		t.Fatalf("app.AllEndpoints() differs from docs/fixtures/endpoints.json")
 	}

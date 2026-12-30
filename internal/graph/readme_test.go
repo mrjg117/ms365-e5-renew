@@ -1,5 +1,3 @@
-//go:build privatecatalog
-
 package graph_test
 
 import (

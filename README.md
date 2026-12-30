@@ -161,23 +161,10 @@ The summary below is for the release images, which embed a private endpoint cata
 
 ## Endpoint Catalog
 
-Each round calls a random sample of the endpoints in the catalog compiled into the binary. The endpoint paths are not published: results, endpoint statistics, the API and the web UI name each endpoint by its catalog number and the permission it needs (for example `#07 · Mail.Read`), and the database stores only these.
+Each round calls a random sample of the endpoints in the catalog compiled into the binary. Results, endpoint statistics, the API and the web UI name each endpoint by its catalog number and the permission it needs (for example `#07 · Mail.Read`), and the database stores only these.
 
-- Release images embed a private catalog, encoded so that its paths do not appear as plain text in the binary. This is obfuscation, not encryption.
-- A build without a private catalog uses [internal/graph/catalog.example.json](internal/graph/catalog.example.json), a small example with 7 endpoints. The service then logs `catalog=example` at startup, and the **Add account** walk-through shows a notice.
-- To build with your own catalog, write a JSON file in the format of the example and keep it outside the repository. Each entry has a stable positive `id`, a `path`, `method` (`GET` or `PUT`), optional `beta` and `app_only`, and the `permission` it needs; at least one entry must be `app_only`. Pass the file at build time:
-
-  ```sh
-  # Docker image: the file is a build secret and does not end up in any image layer.
-  docker buildx build --secret id=catalog,src=/path/to/catalog.json \
-    --build-arg CATALOG_SHA256="$(sha256sum /path/to/catalog.json | cut -d' ' -f1)" .
-
-  # Local binary: internal/graph/catalog.private.bin is git-ignored.
-  go run ./cmd/catalogenc < /path/to/catalog.json > internal/graph/catalog.private.bin
-  CGO_ENABLED=0 go build -trimpath -tags privatecatalog -o bin/ms365-e5-renew ./cmd/ms365-e5-renew
-  ```
-
-  Change `CATALOG_SHA256` whenever the file changes: build secrets do not invalidate the Docker build cache.
+- The catalog lives in plain JSON in [internal/graph/catalog_data.go](internal/graph/catalog_data.go) (34 delegated and 24 application endpoints at the moment). The service logs `catalog=private` at startup.
+- To change it, edit the JSON in `catalog_data.go`; each entry has a stable positive `id`, a `path`, `method` (`GET` or `PUT`), optional `beta` and `app_only`, and the `permission` it needs; at least one entry must be `app_only`. After a change, sync the permission summary with `go generate ./internal/graph`.
 
 ## Migrating from `Microsoft365_E5_Renew_X`
 
