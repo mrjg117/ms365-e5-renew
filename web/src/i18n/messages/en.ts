@@ -724,7 +724,7 @@ export const en = {
     invalid_json: "Invalid JSON request body",
     trailing_json: "Request body contains trailing data",
     body_too_large: (limitBytes: number) =>
-      `Request body exceeds the ${limitBytes === 4096 ? "4 KiB" : `${limitBytes} B`} limit`,
+      `Request body exceeds the ${limitBytes === 32768 ? "32 KiB" : `${limitBytes} B`} limit`,
     body_read_failed: "Failed to read request body",
     invalid_enabled: '"enabled" must be true or false',
     invalid_account_name:

@@ -23,8 +23,9 @@ const (
 	// CSPHeader is the Content-Security-Policy header required by docs/api.md.
 	CSPHeader = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'"
 
-	// MaxBodyBytes is the 4 KiB request body limit specified in docs/api.md.
-	MaxBodyBytes = 4096
+	// MaxBodyBytes is the request body limit specified in docs/api.md. Large
+	// enough for a PEM bundle (certificate + private key) sealed by the browser.
+	MaxBodyBytes = 32 * 1024
 
 	assetsCacheControl = "public, max-age=31536000, immutable"
 )
@@ -464,7 +465,7 @@ func decodeBody(w http.ResponseWriter, r *http.Request, dst any) bool {
 
 func readLimitedBody(w http.ResponseWriter, r *http.Request) ([]byte, bool) {
 	if r.ContentLength > MaxBodyBytes {
-		writeError(w, http.StatusBadRequest, "body_too_large", "Request body exceeds the 4 KiB limit", map[string]any{"limit": MaxBodyBytes})
+		writeError(w, http.StatusBadRequest, "body_too_large", "Request body exceeds the 32 KiB limit", map[string]any{"limit": MaxBodyBytes})
 		return nil, false
 	}
 	r.Body = http.MaxBytesReader(w, r.Body, MaxBodyBytes)
@@ -472,7 +473,7 @@ func readLimitedBody(w http.ResponseWriter, r *http.Request) ([]byte, bool) {
 	if err != nil {
 		var maxErr *http.MaxBytesError
 		if errors.As(err, &maxErr) {
-			writeError(w, http.StatusBadRequest, "body_too_large", "Request body exceeds the 4 KiB limit", map[string]any{"limit": MaxBodyBytes})
+			writeError(w, http.StatusBadRequest, "body_too_large", "Request body exceeds the 32 KiB limit", map[string]any{"limit": MaxBodyBytes})
 			return nil, false
 		}
 		writeError(w, http.StatusBadRequest, "body_read_failed", "Failed to read request body", nil)

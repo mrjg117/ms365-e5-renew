@@ -285,8 +285,8 @@ func TestAPIAuthErrors409AndBodyLimit(t *testing.T) {
 		}
 	}
 
-	// 4. Body over 4 KiB returns 400 body_too_large with limit param.
-	hugeBody := `{"reason":"` + strings.Repeat("a", 5000) + `"}`
+	// 4. Body over 32 KiB returns 400 body_too_large with limit param.
+	hugeBody := `{"reason":"` + strings.Repeat("a", web.MaxBodyBytes) + `"}`
 	r := do("POST", "/api/accounts/main/pause", "secret-admin-token", hugeBody)
 	if r.StatusCode != http.StatusBadRequest {
 		t.Fatalf("oversized body status = %d, want 400", r.StatusCode)
@@ -586,7 +586,7 @@ type chunkedOnlyReader struct{ r io.Reader }
 
 func (c chunkedOnlyReader) Read(p []byte) (int, error) { return c.r.Read(p) }
 
-func TestChunkedBodyLimitExact4096And4097(t *testing.T) {
+func TestChunkedBodyLimitExactBoundary(t *testing.T) {
 	srv, _ := newTestServer(t, "tok", fstest.MapFS{}, nil)
 
 	// Wrap the server handler with an assertion wrapper on a second httptest.Server,
@@ -611,29 +611,29 @@ func TestChunkedBodyLimitExact4096And4097(t *testing.T) {
 	const prefix = `{"reason":"`
 	const suffix = `"}`
 
-	// Exact 4096 bytes -> 200 OK.
-	body4096 := prefix + strings.Repeat("a", web.MaxBodyBytes-len(prefix)-len(suffix)) + suffix
-	if len(body4096) != 4096 {
-		t.Fatalf("body4096 len = %d", len(body4096))
+	// Exact MaxBodyBytes bytes -> 200 OK.
+	bodyAtLimit := prefix + strings.Repeat("a", web.MaxBodyBytes-len(prefix)-len(suffix)) + suffix
+	if len(bodyAtLimit) != web.MaxBodyBytes {
+		t.Fatalf("bodyAtLimit len = %d", len(bodyAtLimit))
 	}
-	resp := sendChunked("/api/accounts/main/pause", body4096)
+	resp := sendChunked("/api/accounts/main/pause", bodyAtLimit)
 	resp.Body.Close()
 	if resp.StatusCode != http.StatusOK {
-		t.Fatalf("chunked 4096 bytes status = %d, want 200", resp.StatusCode)
+		t.Fatalf("chunked body at limit: status = %d, want 200", resp.StatusCode)
 	}
 
-	// Exact 4097 bytes -> 400 body_too_large via MaxBytesReader.
-	body4097 := prefix + strings.Repeat("a", web.MaxBodyBytes+1-len(prefix)-len(suffix)) + suffix
-	if len(body4097) != 4097 {
-		t.Fatalf("body4097 len = %d", len(body4097))
+	// One byte over the limit -> 400 body_too_large via MaxBytesReader.
+	bodyOverLimit := prefix + strings.Repeat("a", web.MaxBodyBytes+1-len(prefix)-len(suffix)) + suffix
+	if len(bodyOverLimit) != web.MaxBodyBytes+1 {
+		t.Fatalf("bodyOverLimit len = %d", len(bodyOverLimit))
 	}
 	for _, p := range []string{"/api/accounts/main/pause", "/api/accounts/main/resume", "/api/accounts/main/run"} {
-		r := sendChunked(p, body4097)
+		r := sendChunked(p, bodyOverLimit)
 		var errResp app.ErrorResponse
 		_ = json.NewDecoder(r.Body).Decode(&errResp)
 		r.Body.Close()
 		if r.StatusCode != http.StatusBadRequest || errResp.Error != "body_too_large" {
-			t.Fatalf("chunked 4097 bytes on %s got status=%d err=%+v, want 400 body_too_large", p, r.StatusCode, errResp)
+			t.Fatalf("chunked body over limit on %s got status=%d err=%+v, want 400 body_too_large", p, r.StatusCode, errResp)
 		}
 	}
 }

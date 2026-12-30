@@ -697,7 +697,7 @@ export const zhTW: Messages = {
     invalid_json: "請求內容 JSON 格式無效",
     trailing_json: "請求內容包含多餘資料",
     body_too_large: (limitBytes: number) =>
-      `請求內容超過 ${limitBytes === 4096 ? "4 KiB" : `${limitBytes} 位元組`} 限制`,
+      `請求內容超過 ${limitBytes === 32768 ? "32 KiB" : `${limitBytes} 位元組`} 限制`,
     body_read_failed: "讀取請求內容失敗",
     invalid_enabled: "enabled 必須為 true 或 false",
     invalid_account_name:

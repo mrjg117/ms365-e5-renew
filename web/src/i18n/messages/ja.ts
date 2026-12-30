@@ -713,7 +713,7 @@ export const ja: Messages = {
     invalid_json: "リクエスト本文の JSON 形式が無効です",
     trailing_json: "リクエスト本文に余分なデータが含まれています",
     body_too_large: (limitBytes: number) =>
-      `リクエスト本文が ${limitBytes === 4096 ? "4 KiB" : `${limitBytes} バイト`} の上限を超えています`,
+      `リクエスト本文が ${limitBytes === 32768 ? "32 KiB" : `${limitBytes} バイト`} の上限を超えています`,
     body_read_failed: "リクエスト本文の読み取りに失敗しました",
     invalid_enabled: "enabled は true または false である必要があります",
     invalid_account_name:

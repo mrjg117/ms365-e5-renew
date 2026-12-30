@@ -696,7 +696,7 @@ export const zhCN: Messages = {
     invalid_json: "请求体 JSON 格式无效",
     trailing_json: "请求体包含多余内容",
     body_too_large: (limitBytes: number) =>
-      `请求体超过 ${limitBytes === 4096 ? "4 KiB" : `${limitBytes} 字节`} 限制`,
+      `请求体超过 ${limitBytes === 32768 ? "32 KiB" : `${limitBytes} 字节`} 限制`,
     body_read_failed: "读取请求体失败",
     invalid_enabled: "enabled 必须是 true 或 false",
     invalid_account_name:

@@ -191,9 +191,9 @@ describe("server error and reason code mapping with fallback", () => {
     expect(formatApiError(busy, "zh-TW")).toBe("此帳號正在執行中");
     expect(formatApiError(busy, "ja")).toBe("このアカウントは実行中です");
 
-    const tooLarge = new ApiError(400, "body_too_large", "too big", { limit: 4096 });
-    expect(formatApiError(tooLarge, "en")).toContain("4 KiB");
-    expect(formatApiError(tooLarge, "ja")).toContain("4 KiB");
+    const tooLarge = new ApiError(400, "body_too_large", "too big", { limit: 32768 });
+    expect(formatApiError(tooLarge, "en")).toContain("32 KiB");
+    expect(formatApiError(tooLarge, "ja")).toContain("32 KiB");
 
     const secretLong = new ApiError(400, "secret_too_long", "too long", { limit: 1024 });
     expect(formatApiError(secretLong, "en")).toContain("1024 bytes");

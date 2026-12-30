@@ -242,8 +242,8 @@ network failure. Transient results never pause an account.
 - `recent_rounds` is newest first: every round kept, at most `rounds` of
   `GET /api/retention` (default 50). `endpoint_stats` aggregates the same
   rounds and is sorted by `endpoint`.
-- Unknown `{name}` returns 404 `account_not_found`. Request bodies over 4 KiB
-  return 400 `body_too_large` with `params: { limit: 4096 }`.
+- Unknown `{name}` returns 404 `account_not_found`. Request bodies over 32 KiB
+  return 400 `body_too_large` with `params: { limit: 32768 }`.
 - The frontend polls `GET /api/overview` and the open account detail every
   10 seconds while the page is visible. There is no push channel.
 
