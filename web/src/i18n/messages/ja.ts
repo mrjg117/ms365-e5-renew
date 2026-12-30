@@ -757,6 +757,7 @@ export const ja: Messages = {
       `ラウンド内並列数は ${min}〜${max} の範囲で指定してください`,
     httpFallback: (status: number) => `リクエストに失敗しました（HTTP ${status}）`,
     signInFailedCode: (code: string) => `サインインに失敗しました（${code}）`,
+    signInFailedDetail: (code: string, reason: string) => `サインインに失敗しました（${code}）：${reason}`,
     signInRejectedFormat: (code: string, reason: string) => `${code}：${reason}`,
     signInUnreachable: (detail: string) =>
       `サインインテストを完了できませんでした（${detail}）`,

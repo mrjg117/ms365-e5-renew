@@ -738,6 +738,7 @@ export const zhTW: Messages = {
       `單輪並行數必須介於 ${min} 到 ${max} 之間`,
     httpFallback: (status: number) => `請求失敗（HTTP ${status}）`,
     signInFailedCode: (code: string) => `登入失敗（${code}）`,
+    signInFailedDetail: (code: string, reason: string) => `登入失敗（${code}）：${reason}`,
     signInRejectedFormat: (code: string, reason: string) => `${code}：${reason}`,
     signInUnreachable: (detail: string) => `無法完成登入測試（${detail}）`,
     tokenUnavailable: (status: number) => `登入服務暫時無法使用（HTTP ${status}）`,

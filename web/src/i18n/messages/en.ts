@@ -768,6 +768,7 @@ export const en = {
       `Concurrency must be between ${min} and ${max}`,
     httpFallback: (status: number) => `Request failed (HTTP ${status})`,
     signInFailedCode: (code: string) => `Sign-in failed (${code})`,
+    signInFailedDetail: (code: string, reason: string) => `Sign-in failed (${code}): ${reason}`,
     signInRejectedFormat: (code: string, reason: string) => `${code}: ${reason}`,
     signInUnreachable: (detail: string) =>
       `Could not complete sign-in test (${detail})`,

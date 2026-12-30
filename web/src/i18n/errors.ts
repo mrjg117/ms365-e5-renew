@@ -70,9 +70,10 @@ export function formatApiError(
       const code = strParam(err.params, "code");
       if (code) {
         const known = getAadstsReason(code, locale);
-        return known
-          ? se.signInRejectedFormat(code, known)
-          : se.signInFailedCode(code);
+        if (known) return se.signInRejectedFormat(code, known);
+        const reason = strParam(err.params, "reason");
+        if (reason && reason !== code) return se.signInFailedDetail(code, reason);
+        return se.signInFailedCode(code);
       }
       const cause = strParam(err.params, "cause");
       const detail = formatSignInCause(cause, err.params, locale);

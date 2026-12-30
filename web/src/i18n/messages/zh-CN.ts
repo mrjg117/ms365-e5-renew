@@ -736,6 +736,7 @@ export const zhCN: Messages = {
       `单轮并发数必须在 ${min} 到 ${max} 之间`,
     httpFallback: (status: number) => `请求失败（HTTP ${status}）`,
     signInFailedCode: (code: string) => `登录失败（${code}）`,
+    signInFailedDetail: (code: string, reason: string) => `登录失败（${code}）：${reason}`,
     signInRejectedFormat: (code: string, reason: string) => `${code}：${reason}`,
     signInUnreachable: (detail: string) => `无法完成登录测试（${detail}）`,
     tokenUnavailable: (status: number) => `登录服务暂时不可用（HTTP ${status}）`,

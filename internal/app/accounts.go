@@ -199,11 +199,12 @@ func (s *Service) signInTest(ctx context.Context, cfg accountConfig) (*graph.Tok
 	if _, err := ts.Token(ctx); err != nil {
 		var ae *graph.AuthError
 		if errors.As(err, &ae) {
+			s.logger.Warn("sign-in test failed", "code", ae.Code, "reason", ae.Reason)
 			return nil, &SignInError{
 				Rejected: true,
 				Code:     ae.Code,
 				Reason:   ae.Reason,
-				Params:   map[string]any{"code": ae.Code},
+				Params:   map[string]any{"code": ae.Code, "reason": ae.Reason},
 			}
 		}
 		var he *graph.TokenHTTPError
