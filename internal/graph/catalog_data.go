@@ -35,21 +35,18 @@ const catalogJSONData = `[
   "id": 5,
   "path": "/me/insights/shared",
   "method": "GET",
-  "app_only": true,
   "permission": "Sites.Read.All"
  },
  {
   "id": 6,
   "path": "/me/insights/trending",
   "method": "GET",
-  "app_only": true,
   "permission": "Sites.Read.All"
  },
  {
   "id": 7,
   "path": "/me/insights/used",
   "method": "GET",
-  "app_only": true,
   "permission": "Sites.Read.All"
  },
  {

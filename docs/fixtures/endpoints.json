@@ -2,7 +2,7 @@
   "source": "private",
   "counts": {
     "password": 34,
-    "client_secret": 20
+    "client_secret": 17
   },
   "permissions": {
     "password": [
@@ -29,7 +29,6 @@
       "Files.ReadWrite.All",
       "Mail.Read",
       "MailboxSettings.Read",
-      "Sites.Read.All",
       "User.Read.All"
     ]
   }
